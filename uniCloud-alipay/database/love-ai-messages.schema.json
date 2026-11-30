@@ -1,0 +1,86 @@
+{
+	"bsonType": "object",
+	"required": ["uid", "role", "content", "date_key", "create_time"],
+	"permission": {
+		"read": false,
+		"create": false,
+		"update": false,
+		"delete": false
+	},
+	"properties": {
+		"_id": {
+			"description": "消息ID，系统自动生成"
+		},
+		"uid": {
+			"bsonType": "string",
+			"title": "用户ID"
+		},
+		"role": {
+			"bsonType": "string",
+			"title": "角色",
+			"description": "user / assistant"
+		},
+		"content": {
+			"bsonType": "string",
+			"title": "消息正文"
+		},
+		"stage": {
+			"bsonType": "string",
+			"title": "关系阶段",
+			"description": "暧昧期 / 热恋期 / 稳定期 / 吵架冷战"
+		},
+		"goal": {
+			"bsonType": "string",
+			"title": "回复目标",
+			"description": "哄开心 / 幽默化解 / 拉近距离 / 真诚沟通"
+		},
+		"background": {
+			"bsonType": "string",
+			"title": "补充背景"
+		},
+		"quote": {
+			"bsonType": "string",
+			"title": "追问引用内容"
+		},
+		"reasoning": {
+			"bsonType": "string",
+			"title": "模型思考过程"
+		},
+		"feedback": {
+			"bsonType": "string",
+			"title": "用户评价",
+			"description": "like / dislike / 空"
+		},
+		"parsed": {
+			"bsonType": "object",
+			"title": "结构化解析结果",
+			"description": "assistant 消息解析后的 mood / insight / replies / tip / refused"
+		},
+		"status": {
+			"bsonType": "string",
+			"title": "状态",
+			"description": "ok / refused / error"
+		},
+		"model": {
+			"bsonType": "string",
+			"title": "模型ID"
+		},
+		"tokens": {
+			"bsonType": "int",
+			"title": "消耗Token数"
+		},
+		"bonus": {
+			"bsonType": "int",
+			"title": "激励广告奖励次数"
+		},
+		"date_key": {
+			"bsonType": "string",
+			"title": "自然日",
+			"description": "东八区 YYYY-MM-DD，用于按日统计额度"
+		},
+		"create_time": {
+			"bsonType": "long",
+			"title": "创建时间"
+		}
+	}
+}

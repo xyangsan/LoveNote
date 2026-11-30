@@ -1,0 +1,38 @@
+[
+	{
+		"IndexName": "idx_uid_create_time",
+		"MgoKeySchema": {
+			"MgoIsUnique": false,
+			"MgoIndexKeys": [
+				{
+					"Name": "uid",
+					"Direction": "1"
+				},
+				{
+					"Name": "create_time",
+					"Direction": "-1"
+				}
+			]
+		}
+	},
+	{
+		"IndexName": "idx_uid_date_role",
+		"MgoKeySchema": {
+			"MgoIsUnique": false,
+			"MgoIndexKeys": [
+				{
+					"Name": "uid",
+					"Direction": "1"
+				},
+				{
+					"Name": "date_key",
+					"Direction": "1"
+				},
+				{
+					"Name": "role",
+					"Direction": "1"
+				}
+			]
+		}
+	}
+]

@@ -1,0 +1,69 @@
+// 文档教程: https://uniapp.dcloud.net.cn/uniCloud/schema
+{
+	"bsonType": "object",
+	"description": "激励视频回调记录（仅云函数读写，客户端不可直接访问）",
+	"required": [],
+	"permission": {
+		"read": false,
+		"create": false,
+		"update": false,
+		"delete": false
+	},
+	"properties": {
+		"_id": {
+			"description": "存储文档 ID，系统自动生成"
+		},
+		"user_id": {
+			"bsonType": "string",
+			"description": "uni-id 用户 id（调用 SDK 时透传，回调原样带回）"
+		},
+		"trans_id": {
+			"bsonType": "string",
+			"description": "广告平台交易 id（完成观看的唯一交易 ID），幂等键"
+		},
+		"adpid": {
+			"bsonType": "string",
+			"description": "DCloud 广告位 id"
+		},
+		"provider": {
+			"bsonType": "string",
+			"description": "广告服务商：china / global"
+		},
+		"platform": {
+			"bsonType": "string",
+			"description": "平台：iOS / Android / weixin-mp"
+		},
+		"extra": {
+			"bsonType": "string",
+			"description": "调用 SDK 时透传的自定义数据"
+		},
+		"cpm": {
+			"bsonType": "int",
+			"description": "千次曝光收益（分），仅 App 平台支持，cpm/1000 为本次观看收益",
+			"default": 0
+		},
+		"status": {
+			"bsonType": "string",
+			"description": "回调状态：verified 验签通过",
+			"default": "verified"
+		},
+		"used": {
+			"bsonType": "bool",
+			"description": "是否已被某次领取消费，防止一条回调重复发奖",
+			"default": false
+		},
+		"used_at": {
+			"bsonType": "timestamp",
+			"description": "被消费的时间"
+		},
+		"created_at": {
+			"bsonType": "timestamp",
+			"description": "回调到达时间"
+		},
+		"expire_at": {
+			"bsonType": "timestamp",
+			"description": "过期时间，超过后不再用于发奖"
+		}
+	},
+	"version": "0.0.2"
+}

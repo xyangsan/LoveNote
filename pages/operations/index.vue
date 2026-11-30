@@ -684,6 +684,43 @@
 										></fui-switch>
 									</view>
 
+									<!-- AI 激励广告次数配置：每次赠送次数 + 每日上限次数 -->
+									<view
+										v-if="item.key === 'ai_ad_reward'"
+										class="ops-perm__ad-cfg"
+										:class="{ 'ops-perm__children--muted': !item.value }"
+									>
+										<view class="ops-perm__ad-field">
+											<text class="ops-perm__ad-lbl">每次赠送</text>
+											<input
+												v-model="permission.aiAdRewardBonusInput"
+												class="ops-perm__ad-input"
+												type="number"
+												maxlength="3"
+												placeholder="10"
+											/>
+											<text class="ops-perm__ad-unit">次</text>
+										</view>
+										<view class="ops-perm__ad-field">
+											<text class="ops-perm__ad-lbl">每日上限</text>
+											<input
+												v-model="permission.aiAdRewardMaxClaimsInput"
+												class="ops-perm__ad-input"
+												type="number"
+												maxlength="2"
+												placeholder="5"
+											/>
+											<text class="ops-perm__ad-unit">次</text>
+										</view>
+										<view
+											class="ops-perm__ad-save"
+											:class="{ 'ops-perm__ad-save--disabled': permission.saving }"
+											@click="saveAiAdRewardConfig"
+										>
+											<text class="ops-perm__ad-save-txt">保存</text>
+										</view>
+									</view>
+
 									<!-- 子开关：父开关关闭时禁用但保留配置，重新打开不用重配 -->
 									<view
 										v-if="item.children && item.children.length"
@@ -1083,6 +1120,12 @@
 				permission: {
 					feedVisible: false,
 					gameVisible: true,
+					aiVisible: false,
+					aiAdRewardEnabled: false,
+					aiAdRewardBonus: 10,
+					aiAdRewardMaxClaims: 5,
+					aiAdRewardBonusInput: '10',
+					aiAdRewardMaxClaimsInput: '5',
 					// 小游戏子开关：父开关关闭时值保留（只是不生效），重新打开不用重配
 					gameItems: normalizeGameItems(),
 					// 心动点每日任务开关：关闭后用户端心动点页不展示该任务
@@ -1502,6 +1545,22 @@
 						name: '双人日常',
 						desc: '关闭后首页不显示双人日常入口、最近双人动态与动态统计，「我的」与情侣页也不再露出日常计数；照片 / 纪念日 / 计划页不再弹绑定情侣引导',
 						value: this.permission.feedVisible
+					},
+					{
+						key: 'ai',
+						parent: '',
+						field: 'aiVisible',
+						name: 'AI 聊天回复助手',
+						desc: '关闭后首页不显示聊天助手入口，普通用户不可调用；管理员仍可直接进入灰度调试',
+						value: this.permission.aiVisible
+					},
+					{
+						key: 'ai_ad_reward',
+						parent: '',
+						field: 'aiAdRewardEnabled',
+						name: 'AI 看广告加次数',
+						desc: `开启后用户观看激励视频每次赠送 ${this.permission.aiAdRewardBonus} 次对话，每日最多领取 ${this.permission.aiAdRewardMaxClaims} 次`,
+						value: this.permission.aiAdRewardEnabled
 					},
 					{
 						key: 'game',
@@ -2093,6 +2152,12 @@
 					}
 					this.permission.feedVisible = parsed.data.feedVisible === true
 					this.permission.gameVisible = parsed.data.gameVisible !== false
+					this.permission.aiVisible = parsed.data.aiVisible === true
+					this.permission.aiAdRewardEnabled = parsed.data.aiAdRewardEnabled === true
+					this.permission.aiAdRewardBonus = Number(parsed.data.aiAdRewardBonus) || 10
+					this.permission.aiAdRewardMaxClaims = Number(parsed.data.aiAdRewardMaxClaims) || 5
+					this.permission.aiAdRewardBonusInput = String(this.permission.aiAdRewardBonus)
+					this.permission.aiAdRewardMaxClaimsInput = String(this.permission.aiAdRewardMaxClaims)
 					this.permission.gameItems = normalizeGameItems(parsed.data.gameItems)
 					this.permission.pointsTasks = normalizePointsTasks(parsed.data.pointsTasks)
 					this.permission.error = ''
@@ -2103,6 +2168,10 @@
 					writeAppSettingsCache({
 						feedVisible: this.permission.feedVisible,
 						gameVisible: this.permission.gameVisible,
+						aiVisible: this.permission.aiVisible,
+						aiAdRewardEnabled: this.permission.aiAdRewardEnabled,
+						aiAdRewardBonus: this.permission.aiAdRewardBonus,
+						aiAdRewardMaxClaims: this.permission.aiAdRewardMaxClaims,
 						gameItems: this.permission.gameItems,
 						pointsTasks: this.permission.pointsTasks
 					})
@@ -2381,6 +2450,12 @@
 					// 以服务端返回值为准（连同其它开关一起同步）
 					this.permission.feedVisible = parsed.data.feedVisible === true
 					this.permission.gameVisible = parsed.data.gameVisible !== false
+					this.permission.aiVisible = parsed.data.aiVisible === true
+					this.permission.aiAdRewardEnabled = parsed.data.aiAdRewardEnabled === true
+					this.permission.aiAdRewardBonus = Number(parsed.data.aiAdRewardBonus) || 10
+					this.permission.aiAdRewardMaxClaims = Number(parsed.data.aiAdRewardMaxClaims) || 5
+					this.permission.aiAdRewardBonusInput = String(this.permission.aiAdRewardBonus)
+					this.permission.aiAdRewardMaxClaimsInput = String(this.permission.aiAdRewardMaxClaims)
 					this.permission.gameItems = normalizeGameItems(parsed.data.gameItems)
 					this.permission.pointsTasks = normalizePointsTasks(parsed.data.pointsTasks)
 					this.permission.error = ''
@@ -2388,6 +2463,10 @@
 					writeAppSettingsCache({
 						feedVisible: this.permission.feedVisible,
 						gameVisible: this.permission.gameVisible,
+						aiVisible: this.permission.aiVisible,
+						aiAdRewardEnabled: this.permission.aiAdRewardEnabled,
+						aiAdRewardBonus: this.permission.aiAdRewardBonus,
+						aiAdRewardMaxClaims: this.permission.aiAdRewardMaxClaims,
 						gameItems: this.permission.gameItems,
 						pointsTasks: this.permission.pointsTasks
 					})
@@ -2402,6 +2481,53 @@
 				} finally {
 					this.permission.saving = false
 					this.permission.version += 1
+				}
+			},
+			async saveAiAdRewardConfig() {
+				if (this.permission.saving) return
+				const bonus = Number(this.permission.aiAdRewardBonusInput)
+				const maxClaims = Number(this.permission.aiAdRewardMaxClaimsInput)
+				if (!Number.isInteger(bonus) || bonus < 1 || bonus > 100) {
+					uni.showToast({ title: '每次赠送次数请填 1~100 的整数', icon: 'none' })
+					return
+				}
+				if (!Number.isInteger(maxClaims) || maxClaims < 1 || maxClaims > 50) {
+					uni.showToast({ title: '每日上限次数请填 1~50 的整数', icon: 'none' })
+					return
+				}
+				this.permission.saving = true
+				try {
+					const result = await getPlatformApi().updatePermissionSettings({
+						aiAdRewardBonus: bonus,
+						aiAdRewardMaxClaims: maxClaims
+					})
+					const parsed = this.handleResult(result, '保存广告次数配置失败')
+					if (!parsed.ok) {
+						if (!parsed.silent) {
+							uni.showToast({ title: parsed.message, icon: 'none' })
+						}
+						return
+					}
+					this.permission.aiAdRewardBonus = Number(parsed.data.aiAdRewardBonus) || bonus
+					this.permission.aiAdRewardMaxClaims = Number(parsed.data.aiAdRewardMaxClaims) || maxClaims
+					this.permission.aiAdRewardBonusInput = String(this.permission.aiAdRewardBonus)
+					this.permission.aiAdRewardMaxClaimsInput = String(this.permission.aiAdRewardMaxClaims)
+					writeAppSettingsCache({
+						feedVisible: this.permission.feedVisible,
+						gameVisible: this.permission.gameVisible,
+						aiVisible: this.permission.aiVisible,
+						aiAdRewardEnabled: this.permission.aiAdRewardEnabled,
+						aiAdRewardBonus: this.permission.aiAdRewardBonus,
+						aiAdRewardMaxClaims: this.permission.aiAdRewardMaxClaims,
+						gameItems: this.permission.gameItems,
+						pointsTasks: this.permission.pointsTasks
+					})
+					uni.showToast({ title: '已保存广告加次配置', icon: 'none' })
+				} catch (error) {
+					console.warn('saveAiAdRewardConfig failed', error)
+					uni.showToast({ title: '网络异常，请稍后重试', icon: 'none' })
+				} finally {
+					this.permission.saving = false
 				}
 			}
 		}
@@ -3511,6 +3637,73 @@
 	.ops-empty {
 		padding: 30rpx 0;
 		text-align: center;
+	}
+
+	/* AI 激励广告次数配置行 */
+	.ops-perm__ad-cfg {
+		margin-top: 14rpx;
+		padding: 16rpx 18rpx;
+		border-radius: 16rpx;
+		border: 1rpx solid var(--noir-border);
+		background: var(--noir-sheet-lo);
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 14rpx;
+		box-sizing: border-box;
+	}
+
+	.ops-perm__ad-field {
+		display: flex;
+		align-items: center;
+		gap: 8rpx;
+	}
+
+	.ops-perm__ad-lbl {
+		font-size: 20rpx;
+		color: var(--noir-text-sub);
+		white-space: nowrap;
+	}
+
+	.ops-perm__ad-input {
+		width: 78rpx;
+		height: 48rpx;
+		padding: 0 10rpx;
+		border-radius: 12rpx;
+		border: 1rpx solid var(--noir-border-gold);
+		background: var(--noir-sheet-hi);
+		text-align: center;
+		font-size: 22rpx;
+		font-weight: 600;
+		color: var(--noir-text-strong);
+		box-sizing: border-box;
+	}
+
+	.ops-perm__ad-unit {
+		font-size: 20rpx;
+		color: var(--noir-text-muted);
+	}
+
+	.ops-perm__ad-save {
+		height: 48rpx;
+		padding: 0 22rpx;
+		border-radius: 999rpx;
+		background: var(--noir-btn-gradient);
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		flex-shrink: 0;
+	}
+
+	.ops-perm__ad-save--disabled {
+		opacity: 0.45;
+	}
+
+	.ops-perm__ad-save-txt {
+		font-size: 20rpx;
+		line-height: 1;
+		font-weight: 600;
+		color: var(--noir-text-warm);
 	}
 
 	.ops-empty__text {

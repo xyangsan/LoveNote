@@ -1,0 +1,16 @@
+{
+  "schedule": {
+    "__UNI__19A522B": {
+      "enable": true,
+      "weixin-mp": {
+        "enable": true,
+        "tasks": ["accessToken"]
+      },
+      "weixin-h5": {
+        "enable": false,
+        "tasks": ["ticket"]
+      }
+    }
+  },
+  "ipWhiteList": ["0.0.0.0"]
+}

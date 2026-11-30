@@ -1,4 +1,5 @@
 {
+	"dcloudAppid": "__UNI__19A522B",
 	"passwordSecret": [{
 		"type": "hmac-sha256",
 		"version": 1

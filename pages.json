@@ -311,6 +311,21 @@
 			]
 		},
 		{
+			"root": "pages/assistant",
+			"pages": [
+				{
+					"path": "index",
+					"style": {
+						"navigationBarTitleText": "聊天回复助手",
+						"navigationStyle": "custom",
+						"backgroundColor": "#EDF1EA",
+						"backgroundColorTop": "#EDF1EA",
+						"backgroundColorBottom": "#EDF1EA"
+					}
+				}
+			]
+		},
+		{
 			"root": "pages/operations",
 			"pages": [
 				{

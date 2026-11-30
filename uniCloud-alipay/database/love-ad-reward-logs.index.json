@@ -1,0 +1,30 @@
+[
+	{
+		"IndexName": "idx_trans_id_unique",
+		"MgoKeySchema": {
+			"MgoIsUnique": true,
+			"MgoIndexKeys": [
+				{
+					"Name": "trans_id",
+					"Direction": "1"
+				}
+			]
+		}
+	},
+	{
+		"IndexName": "idx_user_id_created_at",
+		"MgoKeySchema": {
+			"MgoIsUnique": false,
+			"MgoIndexKeys": [
+				{
+					"Name": "user_id",
+					"Direction": "1"
+				},
+				{
+					"Name": "created_at",
+					"Direction": "1"
+				}
+			]
+		}
+	}
+]

@@ -224,6 +224,26 @@
 					</view>
 				</view>
 
+				<!-- AI 聊天回复助手（独立入口卡片） -->
+				<view v-if="aiVisible" class="th-ai-card" @tap="goPage('/pages/assistant/index')">
+					<view class="th-ai-card__ic">
+						<text class="th-ai-card__glyph">语</text>
+					</view>
+					<view class="th-ai-card__body">
+						<view class="th-ai-card__head">
+							<text class="th-ai-card__title">情侣聊天回复助手</text>
+							<view class="th-ai-card__badge">
+								<text class="th-ai-card__badge-txt">AI</text>
+							</view>
+						</view>
+						<text class="th-ai-card__desc">读懂 TA 的潜台词，实时生成高情商回复</text>
+					</view>
+					<view class="th-ai-card__cta">
+						<text class="th-ai-card__cta-txt">去参谋</text>
+						<fui-icon name="arrowright" :size="22" color="var(--noir-gold-soft)"></fui-icon>
+					</view>
+				</view>
+
 				<!-- 广告位（保持原有位置） -->
 				<view class="ad-view">
 					<!-- #ifdef MP-WEIXIN -->
@@ -565,6 +585,9 @@
 			},
 			gameVisible() {
 				return !this.settings || this.settings.gameVisible !== false
+			},
+			aiVisible() {
+				return Boolean(this.settings && this.settings.aiVisible === true)
 			},
 			selfInfo() {
 				return this.coupleCenter && this.coupleCenter.selfInfo ? this.coupleCenter.selfInfo : null
@@ -1149,7 +1172,8 @@
 				const routeMap = {
 					anniversary: '/pages/anniversary/list',
 					album: '/pages/album/list',
-					plan: '/pages/plan/list'
+					plan: '/pages/plan/list',
+					assistant: '/pages/assistant/index'
 				}
 				if (routeMap[item.action]) {
 					uni.navigateTo({ url: routeMap[item.action] })
@@ -1910,6 +1934,112 @@
 		margin-top: 12rpx;
 		font-size: 20rpx;
 		color: rgba(var(--noir-text-rgb), 0.78);
+		white-space: nowrap;
+	}
+
+	/* AI 聊天回复助手 · 独立展示卡 */
+	.th-ai-card {
+		margin-top: 20rpx;
+		padding: 22rpx 24rpx;
+		border-radius: 26rpx;
+		border: 1rpx solid var(--noir-border-gold);
+		background: linear-gradient(135deg, rgba(var(--noir-gold-rgb), 0.14), rgba(var(--noir-coral-rgb), 0.08) 54%, var(--noir-glass-1));
+		display: flex;
+		align-items: center;
+		gap: 18rpx;
+		box-sizing: border-box;
+	}
+
+	.th-ai-card__ic {
+		width: 68rpx;
+		height: 68rpx;
+		border-radius: 22rpx;
+		border: 1rpx solid rgba(var(--noir-gold-rgb), 0.45);
+		background: rgba(var(--noir-gold-rgb), 0.12);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		flex-shrink: 0;
+	}
+
+	.th-ai-card__glyph {
+		font-family: "Songti SC", "SimSun", serif;
+		font-size: 30rpx;
+		line-height: 1;
+		font-weight: 600;
+		color: var(--noir-gold-soft);
+	}
+
+	.th-ai-card__body {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.th-ai-card__head {
+		display: flex;
+		align-items: center;
+		gap: 10rpx;
+	}
+
+	.th-ai-card__title {
+		font-size: 26rpx;
+		line-height: 1.3;
+		font-weight: 600;
+		color: var(--noir-text-strong);
+	}
+
+	.th-ai-card__badge {
+		height: 30rpx;
+		padding: 0 12rpx;
+		border-radius: 999rpx;
+		border: 1rpx solid rgba(var(--noir-gold-rgb), 0.42);
+		background: rgba(var(--noir-gold-rgb), 0.14);
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		flex-shrink: 0;
+		box-sizing: border-box;
+	}
+
+	.th-ai-card__badge-txt {
+		font-family: "SF Mono", "Consolas", monospace;
+		font-size: 18rpx;
+		line-height: 1;
+		font-weight: 600;
+		color: var(--noir-gold);
+		letter-spacing: 1rpx;
+	}
+
+	.th-ai-card__desc {
+		display: block;
+		margin-top: 6rpx;
+		font-size: 21rpx;
+		line-height: 1.4;
+		color: rgba(var(--noir-text-rgb), 0.68);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.th-ai-card__cta {
+		flex-shrink: 0;
+		height: 52rpx;
+		padding: 0 16rpx 0 20rpx;
+		border-radius: 999rpx;
+		border: 1rpx solid rgba(var(--noir-gold-rgb), 0.36);
+		background: rgba(var(--noir-gold-rgb), 0.1);
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 4rpx;
+		box-sizing: border-box;
+	}
+
+	.th-ai-card__cta-txt {
+		font-size: 21rpx;
+		line-height: 1;
+		font-weight: 500;
+		color: var(--noir-gold-soft);
 		white-space: nowrap;
 	}
 

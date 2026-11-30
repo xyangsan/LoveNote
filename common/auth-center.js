@@ -1,4 +1,5 @@
 import { clearUniIdTokenStorage } from './api/router.js'
+import { ensureWeixinSecureNetwork, saveCachedWxOpenid } from './secure-network.js'
 import {
 	getFileExtname,
 	isTempFilePath,
@@ -166,6 +167,13 @@ export function getCachedUserProfile() {
 export function saveCachedUserProfile(profile = {}) {
 	if (!profile || typeof profile !== 'object') {
 		return null
+	}
+
+	const openid = String(profile.openid || '').trim()
+	if (openid) {
+		saveCachedWxOpenid(openid)
+		// 存量已登录用户在未重新登录时拉取资料，也能自动补齐安全网络握手
+		ensureWeixinSecureNetwork(openid)
 	}
 
 	const nickname = normalizeCachedNickname(profile.nickname)

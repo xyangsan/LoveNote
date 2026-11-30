@@ -51,6 +51,9 @@
     /* 小程序特有相关 */
     "mp-weixin" : {
         "appid" : "wxd18ed19b94e50036",
+        "uniCloud" : {
+            "secureNetwork" : true
+        },
         "setting" : {
             "urlCheck" : false,
             "minified" : true,
@@ -64,6 +67,9 @@
             "scope.userLocation" : {
                 "desc" : "用户在发表动态时，可手动选择当前位置，发布动态后展示位置"
             }
+        },
+        "secureNetwork" : {
+            "enable" : true
         }
     },
     "mp-alipay" : {

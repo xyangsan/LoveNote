@@ -28,6 +28,10 @@ const POINTS_TASK_DEPENDS = {
 const DEFAULT_APP_SETTINGS = {
 	feedVisible: false, // 双人日常：权限类开关，默认关闭
 	gameVisible: true, // 聚会游戏：功能类开关，默认开启
+	aiVisible: false, // 情侣聊天回复助手：权限类开关，默认关闭
+	aiAdRewardEnabled: false, // AI 激励视频广告加次：权限类开关，默认关闭
+	aiAdRewardBonus: 10, // 每次看广告赠送次数
+	aiAdRewardMaxClaims: 5, // 每日看广告上限次数
 	gameItems: {},
 	pointsTasks: {}
 }
@@ -57,11 +61,21 @@ function normalizePointsTasks(tasks) {
 	return normalized
 }
 
+function normalizeInt(val, fallback, min, max) {
+	const num = Number(val)
+	if (!Number.isFinite(num) || num < min || num > max) return fallback
+	return Math.floor(num)
+}
+
 function normalizeAppSettings(raw) {
 	const source = raw && typeof raw === 'object' ? raw : {}
 	return {
 		feedVisible: source.feedVisible === true,
 		gameVisible: source.gameVisible !== false,
+		aiVisible: source.aiVisible === true,
+		aiAdRewardEnabled: source.aiAdRewardEnabled === true,
+		aiAdRewardBonus: normalizeInt(source.aiAdRewardBonus, 10, 1, 100),
+		aiAdRewardMaxClaims: normalizeInt(source.aiAdRewardMaxClaims, 5, 1, 50),
 		gameItems: normalizeGameItems(source.gameItems),
 		pointsTasks: normalizePointsTasks(source.pointsTasks)
 	}

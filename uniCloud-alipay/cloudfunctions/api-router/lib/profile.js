@@ -285,8 +285,12 @@ async function formatUserInfo(record = {}) {
 	const { momentsCoverFileId, momentsCoverUrl } = await resolveMomentsCover(record)
 	const coupleInfo = record._id ? await buildCoupleSummary(record._id) : null
 
+	const wxOpenidObj = record.wx_openid && typeof record.wx_openid === 'object' ? record.wx_openid : {}
+	const openid = String(wxOpenidObj.mp || wxOpenidObj['mp-weixin'] || '').trim()
+
 	return {
 		_id: record._id || '',
+		openid,
 		nickname: record.nickname || record.username || DEFAULT_NICKNAME,
 		avatarUrl,
 		avatarFileId,

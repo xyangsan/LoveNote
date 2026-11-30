@@ -1,0 +1,12 @@
+{
+	"name": "ai-assistant-co",
+	"version": "1.0.0",
+	"description": "恋人手札情侣聊天回复助手云对象（SSE 流式输出）",
+	"dependencies": {
+		"uni-id-common": "file:../../../uni_modules/uni-id-common/uniCloud/cloudfunctions/common/uni-id-common"
+	},
+	"cloudfunction-config": {
+		"memorySize": 256,
+		"timeout": 60
+	}
+}

@@ -137,6 +137,10 @@ const AD_SYNC_STATUS_TEXT = {
 // 两种默认值方向相反，所以不能共用一个 fallback 常量
 const SETTING_KEY_FEED_VISIBLE = 'feed_visible'
 const SETTING_KEY_GAME_VISIBLE = 'game_visible'
+const SETTING_KEY_AI_VISIBLE = 'ai_assistant_visible'
+const SETTING_KEY_AI_AD_REWARD = 'ai_ad_reward_enabled'
+const SETTING_KEY_AI_AD_REWARD_BONUS = 'ai_ad_reward_bonus'
+const SETTING_KEY_AI_AD_REWARD_MAX_CLAIMS = 'ai_ad_reward_max_claims'
 // 子开关的键必须和客户端 GAME_TYPE_*（common/game/rules.js）一一对应
 const SETTING_KEY_GAME_ITEMS = {
 	undercover: 'game_undercover_visible',
@@ -145,6 +149,10 @@ const SETTING_KEY_GAME_ITEMS = {
 }
 const DEFAULT_FEED_VISIBLE = false
 const DEFAULT_GAME_VISIBLE = true
+const DEFAULT_AI_VISIBLE = false
+const DEFAULT_AI_AD_REWARD = false
+const DEFAULT_AI_AD_REWARD_BONUS = 10
+const DEFAULT_AI_AD_REWARD_MAX_CLAIMS = 5
 const DEFAULT_GAME_ITEM_VISIBLE = true
 
 // 心动点每日任务开关：键必须和 lib/points.js 的 TASK_DISPLAY_ORDER 一一对应。
@@ -673,6 +681,14 @@ function pickSwitchValue(value, fallback) {
 	return value === true
 }
 
+function pickIntSetting(value, fallback, min, max) {
+	const num = Number(value)
+	if (!Number.isFinite(num) || num < min || num > max) {
+		return fallback
+	}
+	return Math.floor(num)
+}
+
 /** 写全局配置：有记录就 update，没有就 add（首次写入需要表已存在） */
 async function writeAppSetting(key, value, uid) {
 	const now = Date.now()
@@ -706,7 +722,14 @@ async function writeAppSetting(key, value, uid) {
 async function readModuleVisibility() {
 	const gameItemTypes = Object.keys(SETTING_KEY_GAME_ITEMS)
 	const pointsTaskTypes = Object.keys(SETTING_KEY_POINTS_TASKS)
-	const keys = [SETTING_KEY_FEED_VISIBLE, SETTING_KEY_GAME_VISIBLE].concat(
+	const keys = [
+		SETTING_KEY_FEED_VISIBLE,
+		SETTING_KEY_GAME_VISIBLE,
+		SETTING_KEY_AI_VISIBLE,
+		SETTING_KEY_AI_AD_REWARD,
+		SETTING_KEY_AI_AD_REWARD_BONUS,
+		SETTING_KEY_AI_AD_REWARD_MAX_CLAIMS
+	].concat(
 		gameItemTypes.map((type) => SETTING_KEY_GAME_ITEMS[type]),
 		pointsTaskTypes.map((type) => SETTING_KEY_POINTS_TASKS[type])
 	)
@@ -743,6 +766,10 @@ async function readModuleVisibility() {
 	return {
 		feedVisible: pickSwitchValue(found[SETTING_KEY_FEED_VISIBLE], DEFAULT_FEED_VISIBLE),
 		gameVisible: pickSwitchValue(found[SETTING_KEY_GAME_VISIBLE], DEFAULT_GAME_VISIBLE),
+		aiVisible: pickSwitchValue(found[SETTING_KEY_AI_VISIBLE], DEFAULT_AI_VISIBLE),
+		aiAdRewardEnabled: pickSwitchValue(found[SETTING_KEY_AI_AD_REWARD], DEFAULT_AI_AD_REWARD),
+		aiAdRewardBonus: pickIntSetting(found[SETTING_KEY_AI_AD_REWARD_BONUS], DEFAULT_AI_AD_REWARD_BONUS, 1, 100),
+		aiAdRewardMaxClaims: pickIntSetting(found[SETTING_KEY_AI_AD_REWARD_MAX_CLAIMS], DEFAULT_AI_AD_REWARD_MAX_CLAIMS, 1, 50),
 		gameItems,
 		pointsTasks
 	}
@@ -2407,6 +2434,44 @@ module.exports = class PlatformService extends Service {
 				}
 				nextSettings[SETTING_KEY_GAME_VISIBLE] = data.gameVisible
 			}
+			if (data.aiVisible !== undefined) {
+				if (typeof data.aiVisible !== 'boolean') {
+					return {
+						errCode: 'love-note-invalid-param',
+						errMsg: 'aiVisible 必须是布尔值'
+					}
+				}
+				nextSettings[SETTING_KEY_AI_VISIBLE] = data.aiVisible
+			}
+			if (data.aiAdRewardEnabled !== undefined) {
+				if (typeof data.aiAdRewardEnabled !== 'boolean') {
+					return {
+						errCode: 'love-note-invalid-param',
+						errMsg: 'aiAdRewardEnabled 必须是布尔值'
+					}
+				}
+				nextSettings[SETTING_KEY_AI_AD_REWARD] = data.aiAdRewardEnabled
+			}
+			if (data.aiAdRewardBonus !== undefined) {
+				const num = Number(data.aiAdRewardBonus)
+				if (!Number.isInteger(num) || num < 1 || num > 100) {
+					return {
+						errCode: 'love-note-invalid-param',
+						errMsg: '每次赠送次数必须是 1~100 的整数'
+					}
+				}
+				nextSettings[SETTING_KEY_AI_AD_REWARD_BONUS] = num
+			}
+			if (data.aiAdRewardMaxClaims !== undefined) {
+				const num = Number(data.aiAdRewardMaxClaims)
+				if (!Number.isInteger(num) || num < 1 || num > 50) {
+					return {
+						errCode: 'love-note-invalid-param',
+						errMsg: '每日上限次数必须是 1~50 的整数'
+					}
+				}
+				nextSettings[SETTING_KEY_AI_AD_REWARD_MAX_CLAIMS] = num
+			}
 			if (data.gameItems !== undefined) {
 				if (!data.gameItems || typeof data.gameItems !== 'object' || Array.isArray(data.gameItems)) {
 					return {
@@ -2505,6 +2570,9 @@ module.exports = class PlatformService extends Service {
 				gameVisible: nextSettings[SETTING_KEY_GAME_VISIBLE] !== undefined
 					? nextSettings[SETTING_KEY_GAME_VISIBLE]
 					: current.gameVisible,
+				aiVisible: nextSettings[SETTING_KEY_AI_VISIBLE] !== undefined
+					? nextSettings[SETTING_KEY_AI_VISIBLE]
+					: current.aiVisible,
 				gameItems: nextGameItems,
 				pointsTasks: nextPointsTasks
 			}

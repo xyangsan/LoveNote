@@ -9,8 +9,14 @@
 	import LoveLoginPopup from './components/love-login-popup/love-login-popup.vue'
 	import {
 		emitAuthChanged,
+		hasValidLogin,
 		subscribeAuthChanged
 	} from './common/auth-center.js'
+	import {
+		clearCachedWxOpenid,
+		ensureWeixinSecureNetwork,
+		saveCachedWxOpenid
+	} from './common/secure-network.js'
 	import {
 		continuePendingRoute,
 		installRouteAuthGuard
@@ -121,9 +127,16 @@
 					// 退出登录：JWT 已清空，主题要跟着交还给游客作用域，
 					// 否则上一个账号的配色会一直留在屏幕上（下次冷启动才会纠正）。
 					if (action === 'logout') {
+						clearCachedWxOpenid()
 						resetThemeToGuest()
 						return
 					}
+					// 未登录 → 登录 / 切号：同步落盘 openid 并确保微信小程序安全网络握手完成
+					const openid = String((info && info.openid) || '').trim()
+					if (openid) {
+						saveCachedWxOpenid(openid)
+					}
+					ensureWeixinSecureNetwork(openid)
 					// 登录 / 切换账号：按「内存缓存 → storageSync → 读库 → 默认」定值，
 					// 并把结果写回本地缓存（云端值只在本地没有可用主题时才生效）。
 					syncThemeFromUserInfo(info, uid || undefined)
@@ -131,6 +144,10 @@
 					// 换设备 / 清缓存后也能恢复。只提交一次（取走即清标记）。
 					flushPendingGuestTheme(info)
 				})
+			}
+			// 已登录冷启动：用本地缓存的 openid 初始化微信小程序安全网络
+			if (hasValidLogin()) {
+				ensureWeixinSecureNetwork()
 			}
 			this.reportVisit()
 			// 全局配置（模块可见性 / 心动点任务开关）启动时拉一次写缓存，

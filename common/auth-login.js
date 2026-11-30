@@ -1,5 +1,6 @@
 import { getAuthApi } from './api/auth.js'
 import { saveCachedUserProfile, uploadAvatarIfNeeded } from './auth-center.js'
+import { ensureWeixinSecureNetwork, saveCachedWxOpenid } from './secure-network.js'
 
 export async function loginByWeixinProfile(loginForm = {}) {
 	const loginRes = await uni.login()
@@ -30,8 +31,17 @@ export async function loginByWeixinProfile(loginForm = {}) {
 		throw new Error(result.errMsg || '登录失败')
 	}
 
+	const openid = String((result.userInfo && result.userInfo.openid) || result.openid || '').trim()
+	if (openid) {
+		saveCachedWxOpenid(openid)
+	}
+
 	if (result.userInfo) {
 		saveCachedUserProfile(result.userInfo)
+	}
+
+	if (openid) {
+		await ensureWeixinSecureNetwork(openid)
 	}
 
 	return result
