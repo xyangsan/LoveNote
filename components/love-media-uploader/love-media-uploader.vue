@@ -86,23 +86,24 @@
 </template>
 
 <script>
-import { uploadFileWithModule } from '../../common/utils/file-upload.js'
+import { uploadFileWithModule, compressImageBeforeUpload } from '../../common/utils/file-upload.js'
 
 const IMAGE_EXTS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'heic', 'heif']
 const VIDEO_EXTS = ['mp4', 'mov', 'm4v', 'avi', 'wmv', 'flv', 'mkv', 'webm']
-const DEFAULT_COMPRESS_OVER_SIZE = 10 * 1024 * 1024
-// 缩略图画布边长（px）。短边固定缩放到 thumbnail 短边（默认 200），长边按原比例算，
-// 画布要能装下长边，所以留 4 倍余量：200 短边 → 最长可到 800（≈4:1 的图）。
-const THUMBNAIL_CANVAS_MAX_EDGE = 800
+const DEFAULT_COMPRESS_OVER_SIZE = 200 * 1024
+const DEFAULT_VIDEO_COMPRESS_OVER_SIZE = 3 * 1024 * 1024
+// 缩略图画布边长（px）。短边固定缩放到 thumbnail 短边（默认 300），长边按原比例算，
+// 画布要能装下长边，所以留 4 倍余量：300 短边 → 最长可到 1200（≈4:1 的图）。
+const THUMBNAIL_CANVAS_MAX_EDGE = 1200
 
 /**
  * 图片压缩的目标长边（px）。
  *
  * 只把 quality 调低是压不动的：4000×3000 的手机原图降到 quality 86 依旧两三兆 ——
- * 体积的大头是像素数量，不是质量参数。2560 足够详情页全屏看
- * （iPhone 15 Pro Max 屏幕长边也才 2796），再大纯属浪费用户流量。
+ * 体积的大头是像素数量，不是质量参数。1600 足够手机端全屏与缩放查看，
+ * 再大只会成倍增加存储与 CDN 流量。
  */
-const DEFAULT_MAX_IMAGE_EDGE = 2560
+const DEFAULT_MAX_IMAGE_EDGE = 1600
 
 /** 动图不能碰：compressImage 会把 gif 压成静态单帧，直接跳过（webp 静图居多，照常压） */
 const ANIMATED_IMAGE_EXTS = ['gif']
@@ -258,9 +259,13 @@ export default {
 			type: Number,
 			default: DEFAULT_COMPRESS_OVER_SIZE
 		},
+		videoCompressOverSize: {
+			type: Number,
+			default: DEFAULT_VIDEO_COMPRESS_OVER_SIZE
+		},
 		imageCompressQuality: {
 			type: Number,
-			default: 80
+			default: 75
 		},
 		// 图片压缩的目标长边（px）。长边超过它就按比例缩；传 0 退回「只降质量」的旧行为
 		maxImageEdge: {
@@ -434,6 +439,10 @@ export default {
 			const value = Number(this.compressOverSize || 0)
 			return value > 0 ? value : DEFAULT_COMPRESS_OVER_SIZE
 		},
+		videoCompressThreshold() {
+			const value = Number(this.videoCompressOverSize || 0)
+			return value > 0 ? value : DEFAULT_VIDEO_COMPRESS_OVER_SIZE
+		},
 		// 0 = 不做尺寸缩放（只降质量）
 		compressMaxEdge() {
 			const value = Number(this.maxImageEdge)
@@ -448,7 +457,10 @@ export default {
 			}
 			const typeText = this.safeFileTypes.length > 1 ? '图片和视频' : (this.safeFileTypes[0] === 'video' ? '视频' : '图片')
 			const sizeText = this.maxFileSize > 0 ? `，单个不超过 ${Math.floor(this.maxFileSize / 1024 / 1024)}MB` : ''
-			const compressText = this.useCompression ? `，超过 ${Math.floor(this.compressThreshold / 1024 / 1024)}MB 自动压缩` : ''
+			const thresholdLabel = this.compressThreshold >= 1024 * 1024
+				? `${Math.round(this.compressThreshold / 1024 / 1024)}MB`
+				: `${Math.round(this.compressThreshold / 1024)}KB`
+			const compressText = this.useCompression ? `，超过 ${thresholdLabel} 自动压缩` : ''
 			return `支持上传${typeText}${sizeText}${compressText}`
 		},
 		isIconImage() {
@@ -964,52 +976,38 @@ export default {
 			}
 
 			// 动图压不得：gif 会被压成静态单帧
-			if (this.isAnimatedImage(originPath)) {
-				return untouched
-			}
-
-			// 体积没超阈值就不折腾：像素数量同样是这个量级，再压收益很低
-			if (!this.useCompression || originSize <= this.compressThreshold) {
+			if (this.isAnimatedImage(originPath) || !this.useCompression) {
 				return untouched
 			}
 
 			try {
 				if (file.mediaType === 'image') {
-					const compressRes = await this.compressImageFile(originPath)
-					const compressedPath = String(compressRes.tempFilePath || compressRes.filePath || '')
-					if (!compressedPath) {
-						throw new Error('图片压缩结果无效')
-					}
-					const info = await this.getFileInfo(compressedPath)
-					const compressedSize = Number((info && info.size) || 0)
-					// 大小都读不到就不冒险用了，宁可传原图
-					if (!compressedSize) {
-						return untouched
-					}
-					// 压完反而更大（小图重编码 / 原图已是高压缩比）→ 保留原图
-					if (compressedSize >= originSize) {
-						return untouched
-					}
-					// 压缩后尺寸要写回，服务端存的是这个宽高（列表排版依赖它算比例）
-					const compressedInfo = await this.getImageInfo(compressedPath).catch(() => null)
-					return {
-						path: compressedPath,
-						size: compressedSize,
-						width: Number((compressedInfo && compressedInfo.width) || file.width || 0),
-						height: Number((compressedInfo && compressedInfo.height) || file.height || 0),
-						compressed: compressedPath !== originPath
-					}
+					return await compressImageBeforeUpload(originPath, {
+						maxEdge: this.compressMaxEdge,
+						quality: this.imageCompressQuality,
+						overSize: this.compressThreshold,
+						originSize,
+						originWidth: Number(file.width || 0),
+						originHeight: Number(file.height || 0)
+					})
 				}
 
 				if (file.mediaType === 'video') {
+					if (originSize > 0 && originSize <= this.videoCompressThreshold) {
+						return untouched
+					}
 					const compressRes = await this.compressVideoFile(originPath)
 					const compressedPath = String(compressRes.tempFilePath || compressRes.filePath || '')
 					if (!compressedPath) {
 						throw new Error('视频压缩结果无效')
 					}
+					const compressedSize = Number(compressRes.size || 0)
+					if (compressedSize > 0 && originSize > 0 && compressedSize >= originSize) {
+						return untouched
+					}
 					return {
 						path: compressedPath,
-						size: Number(compressRes.size || originSize),
+						size: compressedSize || originSize,
 						width: Number(file.width || 0),
 						height: Number(file.height || 0),
 						compressed: compressedPath !== originPath
@@ -1039,10 +1037,10 @@ export default {
 			const value = Number(
 				options.imageQuality !== undefined
 					? options.imageQuality
-					: (options.quality !== undefined ? options.quality : 45)
+					: (options.quality !== undefined ? options.quality : 60)
 			)
 			if (Number.isNaN(value)) {
-				return 45
+				return 60
 			}
 			return Math.max(1, Math.min(100, value))
 		},
@@ -1051,10 +1049,10 @@ export default {
 			const value = Number(
 				options[primaryKey] !== undefined
 					? options[primaryKey]
-					: (options[fallbackKey] !== undefined ? options[fallbackKey] : 200)
+					: (options[fallbackKey] !== undefined ? options[fallbackKey] : 300)
 			)
 			if (Number.isNaN(value) || value <= 0) {
-				return 200
+				return 300
 			}
 			return Math.round(value)
 		},
@@ -1173,25 +1171,17 @@ export default {
 				setTimeout(exportCanvas, 120)
 			})
 		},
-		compressImageThumbnailFallback(filePath = '') {
-			return new Promise((resolve) => {
-				const sourcePath = String(filePath || '').trim()
-				if (!sourcePath || typeof uni.compressImage !== 'function') {
-					resolve(sourcePath)
-					return
-				}
-				uni.compressImage({
-					src: sourcePath,
-					quality: this.getThumbnailImageQuality(),
-					success: (res) => {
-						const nextPath = String(res && (res.tempFilePath || res.filePath) || '').trim()
-						resolve(nextPath || sourcePath)
-					},
-					fail: () => {
-						resolve(sourcePath)
-					}
-				})
+		async compressImageThumbnailFallback(filePath = '') {
+			const sourcePath = String(filePath || '').trim()
+			if (!sourcePath) {
+				return ''
+			}
+			const result = await compressImageBeforeUpload(sourcePath, {
+				maxEdge: Math.max(this.thumbnailShortEdge * 2, 600),
+				quality: this.getThumbnailImageQuality(),
+				overSize: 0
 			})
+			return (result && result.path) || sourcePath
 		},
 		async createImageThumbnailFile(filePath = '') {
 			const sourcePath = String(filePath || '').trim()
@@ -1361,7 +1351,13 @@ export default {
 						prefix,
 						fileType: file.mediaType === 'video' ? 'video' : 'image'
 					})
-					const thumbnailRes = await this.uploadThumbnailForFile(file, modulePath, prefix)
+					const thumbnailTarget = {
+						...file,
+						path: uploadSource.path || file.path,
+						width: uploadSource.width || file.width,
+						height: uploadSource.height || file.height
+					}
+					const thumbnailRes = await this.uploadThumbnailForFile(thumbnailTarget, modulePath, prefix)
 					const thumbnailUrl = thumbnailRes.thumbnailUrl ||
 						(file.mediaType === 'image' ? (uploadRes.fileURL || '') : '')
 

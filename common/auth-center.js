@@ -5,7 +5,8 @@ import {
 	isTempFilePath,
 	normalizeHttpsUrl,
 	resolveHttpsFileUrl,
-	uploadFileWithModule
+	uploadFileWithModule,
+	compressImageBeforeUpload
 } from './utils/file-upload.js'
 
 export const DEFAULT_AVATAR = '/static/user-empty.png'
@@ -255,8 +256,15 @@ export async function uploadAvatarIfNeeded(currentAvatar = '') {
 		}
 	}
 
+	const compressed = await compressImageBeforeUpload(currentAvatar, {
+		maxEdge: 320,
+		quality: 75,
+		overSize: 30 * 1024
+	})
+	const uploadFilePath = (compressed && compressed.path) || currentAvatar
+
 	const uploadRes = await uploadFileWithModule({
-		filePath: currentAvatar,
+		filePath: uploadFilePath,
 		module: 'avatar',
 		prefix: 'avatar',
 		fileType: 'image'

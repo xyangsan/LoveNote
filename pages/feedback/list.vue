@@ -617,6 +617,6 @@
 		margin-top: 22rpx;
 		text-align: center;
 		font-size: 20rpx;
-		color: var(--noir-text-dim);
+		color: var(--noir-text-muted);
 	}
 </style>

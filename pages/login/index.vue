@@ -2,14 +2,16 @@
 	<view class="login-page" :class="themeClass">
 		<image
 			class="login-page__bg"
-			src="https://env-00jxhb140x6o.normal.cloudstatic.cn/love-note/login-bg.jpg"
+			src="https://env-00jxhb140x6o.normal.cloudstatic.cn/love-note/login-bg.jpg?x-oss-process=image/resize,m_lfit,w_750,limit_1/quality,q_80/format,webp"
 			mode="aspectFill"
+			webp
 		></image>
 		<view class="login-page__mask"></view>
 		<image
 			class="login-page__bottom"
-			src="https://env-00jxhb140x6o.normal.cloudstatic.cn/love-note/login-bg-1.png"
+			src="https://env-00jxhb140x6o.normal.cloudstatic.cn/love-note/login-bg-1.png?x-oss-process=image/resize,m_lfit,w_750,limit_1/quality,q_80/format,webp"
 			mode="widthFix"
+			webp
 		></image>
 		<view class="login-page__meteor">
 			<view

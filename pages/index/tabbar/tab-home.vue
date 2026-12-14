@@ -56,6 +56,59 @@
 			</view>
 
 			<view class="th-body">
+				<!-- AI 聊天回复助手（未登录态突出主推卡，点击后校验登录） -->
+				<view
+					v-if="aiVisible"
+					class="th-ai-card th-ai-card--guest"
+					@tap="handleOpenAssistant"
+				>
+					<image class="th-ai-card__bg" src="/static/images/home/assistant-bg-neutral.png" mode="aspectFit"></image>
+					<view class="th-ai-card__glow"></view>
+					<view class="th-ai-card__content">
+						<view class="th-ai-card__top-bar">
+							<view class="th-ai-card__kicker-row">
+								<view class="th-ai-card__dot th-ai-card__dot--pulse"></view>
+								<text class="th-ai-card__kicker">AI · LOVE TALK</text>
+							</view>
+							<view class="th-ai-card__badge">
+								<text class="th-ai-card__badge-txt">热门主推 · 免费体验</text>
+							</view>
+						</view>
+
+						<view class="th-ai-card__hero th-ai-card__hero--guest">
+							<view class="th-ai-card__copy">
+								<text class="th-ai-card__title th-ai-card__title--guest">情侣聊天回复助手</text>
+								<text class="th-ai-card__desc th-ai-card__desc--guest">秒懂 TA 的潜台词，温柔 / 幽默 / 真诚 3 种高情商回复一键生成</text>
+								<view class="th-ai-card__cta-row">
+									<view class="th-ai-card__cta th-ai-card__cta--guest">
+										<text class="th-ai-card__cta-txt th-ai-card__cta-txt--guest">立即免费参谋</text>
+										<text class="th-ai-card__cta-arr th-ai-card__cta-arr--guest">›</text>
+									</view>
+									<text class="th-ai-card__cta-hint">登录即用</text>
+								</view>
+							</view>
+							<image class="th-ai-card__bot th-ai-card__bot--guest" :src="assistantBotIcon" mode="aspectFit"></image>
+						</view>
+
+						<view class="th-ai-card__preview th-ai-card__preview--guest">
+							<view class="th-ai-card__preview-head">
+								<view class="th-ai-card__sample-copy">
+									<text class="th-ai-card__sample-label">对方说</text>
+									<text class="th-ai-card__sample">「随便你吧，我先睡了」</text>
+								</view>
+								<view class="th-ai-card__chips">
+									<text class="th-ai-card__chip">潜台词</text>
+									<text class="th-ai-card__chip th-ai-card__chip--accent">3种回复</text>
+								</view>
+							</view>
+							<view class="th-ai-card__teaser">
+								<text class="th-ai-card__teaser-tag">AI 支招</text>
+								<text class="th-ai-card__teaser-txt">其实在等你哄一句，点击看看怎么高情商破冰 ›</text>
+							</view>
+						</view>
+					</view>
+				</view>
+
 				<!-- 主登录 CTA 卡片 -->
 				<view class="gh-cta">
 					<noir-button text="微信一键登录 · 开启恋人手札" variant="primary" size="lg" block @click="goLogin" />
@@ -112,11 +165,11 @@
 
 				<view class="ad-view">
 					<!-- #ifdef MP-WEIXIN -->
-					<ad unit-id="adunit-230be1ed0ea4b29b" ad-theme="black"></ad>
+					<noir-ad unit-id="adunit-230be1ed0ea4b29b" ad-theme="black" />
 					<!-- #endif -->
 				</view>
 
-				<text class="gh-foot-note">底部 4-Tab 支持未登录态轻量浏览 · 随时登录同步数据</text>
+<!--				<text class="gh-foot-note">底部 4-Tab 支持未登录态轻量浏览 · 随时登录同步数据</text>-->
 			</view>
 		</template>
 
@@ -143,13 +196,13 @@
 					<view class="th-couple">
 						<view class="th-avs">
 							<view class="th-ava-wrap th-ava-wrap--1">
-								<image class="th-ava" :src="displayUserAvatar" mode="aspectFill"></image>
+								<image class="th-ava" :src="displayUserAvatar" mode="aspectFill" webp></image>
 								<view v-if="selfGenderMeta" class="th-gender th-gender--l" :class="selfGenderMeta.className">
 									<text class="th-gender__txt">{{ selfGenderMeta.icon }}</text>
 								</view>
 							</view>
 							<view class="th-ava-wrap th-ava-wrap--2">
-								<image v-if="displayPartnerAvatar" class="th-ava" :src="displayPartnerAvatar" mode="aspectFill"></image>
+								<image v-if="displayPartnerAvatar" class="th-ava" :src="displayPartnerAvatar" mode="aspectFill" webp></image>
 								<view v-else class="th-ava th-ava--empty">
 									<text class="th-ava__txt">TA</text>
 								</view>
@@ -174,7 +227,7 @@
 							<text class="th-st__val">{{ formatCount(stats.dailyTotal) }}</text>
 							<text class="th-st__lbl">双人日常</text>
 						</view>
-						<view class="th-st th-st--sep" @tap.stop="goPage('/pages/album/list')">
+						<view v-if="albumVisible" class="th-st th-st--sep" @tap.stop="goPage('/pages/album/list')">
 							<text class="th-st__val">{{ formatCount(stats.albumTotal) }}</text>
 							<text class="th-st__lbl">照片</text>
 						</view>
@@ -218,36 +271,49 @@
 						@tap="handleQuickTap(item)"
 					>
 						<view class="th-q__ic">
-							<text class="th-q__glyph">{{ item.glyph }}</text>
+							<image class="th-q__img" :src="item.icon" mode="aspectFit" lazy-load></image>
 						</view>
 						<text class="th-q__lbl">{{ item.label }}</text>
 					</view>
 				</view>
 
 				<!-- AI 聊天回复助手（独立入口卡片） -->
-				<view v-if="aiVisible" class="th-ai-card" @tap="goPage('/pages/assistant/index')">
-					<view class="th-ai-card__ic">
-						<text class="th-ai-card__glyph">语</text>
-					</view>
-					<view class="th-ai-card__body">
-						<view class="th-ai-card__head">
-							<text class="th-ai-card__title">情侣聊天回复助手</text>
-							<view class="th-ai-card__badge">
-								<text class="th-ai-card__badge-txt">AI</text>
+				<view v-if="aiVisible" class="th-ai-card" @tap="handleOpenAssistant">
+					<image class="th-ai-card__bg" src="/static/images/home/assistant-bg-neutral.png" mode="aspectFit"></image>
+					<view class="th-ai-card__content">
+						<view class="th-ai-card__hero">
+							<view class="th-ai-card__copy">
+								<view class="th-ai-card__kicker-row">
+									<view class="th-ai-card__dot"></view>
+									<text class="th-ai-card__kicker">AI · LOVE TALK</text>
+								</view>
+								<text class="th-ai-card__title">情侣聊天回复助手</text>
+								<text class="th-ai-card__desc">读懂 TA 的潜台词，找到合适回应</text>
+								<view class="th-ai-card__cta">
+									<text class="th-ai-card__cta-txt">去参谋</text>
+									<text class="th-ai-card__cta-arr">›</text>
+								</view>
+							</view>
+							<image class="th-ai-card__bot" :src="assistantBotIcon" mode="aspectFit"></image>
+						</view>
+
+						<view class="th-ai-card__preview">
+							<view class="th-ai-card__sample-copy">
+								<text class="th-ai-card__sample-label">对方说</text>
+								<text class="th-ai-card__sample">「随便你吧，我先睡了」</text>
+							</view>
+							<view class="th-ai-card__chips">
+								<text class="th-ai-card__chip">潜台词</text>
+								<text class="th-ai-card__chip th-ai-card__chip--accent">3种回复</text>
 							</view>
 						</view>
-						<text class="th-ai-card__desc">读懂 TA 的潜台词，实时生成高情商回复</text>
-					</view>
-					<view class="th-ai-card__cta">
-						<text class="th-ai-card__cta-txt">去参谋</text>
-						<fui-icon name="arrowright" :size="22" color="var(--noir-gold-soft)"></fui-icon>
 					</view>
 				</view>
 
 				<!-- 广告位（保持原有位置） -->
 				<view class="ad-view">
 					<!-- #ifdef MP-WEIXIN -->
-					<ad unit-id="adunit-230be1ed0ea4b29b" ad-theme="black"></ad>
+					<noir-ad unit-id="adunit-230be1ed0ea4b29b" ad-theme="black" />
 					<!-- #endif -->
 				</view>
 
@@ -263,7 +329,7 @@
 						</view>
 					</view>
 					<view v-if="latestMoment" class="th-moment" @tap="$emit('switch-tab', 'feed')">
-						<image v-if="latestMoment.cover" class="th-moment__img" :src="latestMoment.cover" mode="aspectFill"></image>
+						<image v-if="latestMoment.cover" class="th-moment__img" :src="latestMoment.cover" mode="aspectFill" lazy-load webp></image>
 						<view v-else class="th-moment__ava">
 							<text class="th-moment__ava-txt">{{ latestMoment.authorShort }}</text>
 						</view>
@@ -288,48 +354,50 @@
 				<!-- ==================== 新增模块区域 ==================== -->
 
 				<!-- 新增 1：时光胶片 · 最近照片墙 -->
-				<view class="th-sec">
-					<view class="th-sec__l">
-						<text class="th-sec__title">时光胶片</text>
-						<text class="th-sec__kicker">RECENT PHOTOS</text>
+				<template v-if="albumVisible">
+					<view class="th-sec">
+						<view class="th-sec__l">
+							<text class="th-sec__title">时光胶片</text>
+							<text class="th-sec__kicker">RECENT PHOTOS</text>
+						</view>
+						<view class="th-sec__action" @tap="goPage('/pages/album/list')">
+							<text class="th-sec__action-txt">{{ photoHeaderActionText }}</text>
+							<fui-icon name="arrowright" :size="24" color="rgba(var(--noir-gold-rgb), 0.72)"></fui-icon>
+						</view>
 					</view>
-					<view class="th-sec__action" @tap="goPage('/pages/album/list')">
-						<text class="th-sec__action-txt">{{ photoHeaderActionText }}</text>
-						<fui-icon name="arrowright" :size="24" color="rgba(var(--noir-gold-rgb), 0.72)"></fui-icon>
+					<!-- 一张照片都没有：给「进入相册」开启入口 -->
+					<view
+						v-if="photoSectionVariant === 'empty'"
+						class="th-film-empty"
+						@tap="goPage('/pages/album/list')"
+					>
+						<text class="th-film-empty__kicker">FILM · NOT STARTED</text>
+						<text class="th-film-empty__title">时光胶片还没开始</text>
+						<text class="th-film-empty__desc">进入相册上传第一张照片，开启你们的时光记录</text>
+						<view class="th-film-empty__btn">
+							<text class="th-film-empty__btn-txt">进入相册</text>
+						</view>
 					</view>
-				</view>
-				<!-- 一张照片都没有：给「进入相册」开启入口 -->
-				<view
-					v-if="photoSectionVariant === 'empty'"
-					class="th-film-empty"
-					@tap="goPage('/pages/album/list')"
-				>
-					<text class="th-film-empty__kicker">FILM · NOT STARTED</text>
-					<text class="th-film-empty__title">时光胶片还没开始</text>
-					<text class="th-film-empty__desc">进入相册上传第一张照片，开启你们的时光记录</text>
-					<view class="th-film-empty__btn">
-						<text class="th-film-empty__btn-txt">进入相册</text>
-					</view>
-				</view>
 
-				<!-- 照片 ≥1 张：按宫格方案（22 项，按权重随机）铺排 -->
-				<view v-else class="th-film">
-					<love-photo-grid
-						:photos="recentPhotos"
-						:total="Number(photoTotal) || 0"
-						:scheme="photoGridSession.scheme"
-						@photo="handleGridPhotoTap"
-						@all="goPage('/pages/album/list')"
-						@upload="goPage('/pages/album/upload')"
-					/>
+					<!-- 照片 ≥1 张：按宫格方案（22 项，按权重随机）铺排 -->
+					<view v-else class="th-film">
+						<love-photo-grid
+							:photos="recentPhotos"
+							:total="Number(photoTotal) || 0"
+							:scheme="photoGridSession.scheme"
+							@photo="handleGridPhotoTap"
+							@all="goPage('/pages/album/list')"
+							@upload="goPage('/pages/album/upload')"
+						/>
 
 <!--					<view class="th-film-foot">
-						<text class="th-film-foot__txt">{{ filmSummaryText }}</text>
-						<view class="th-film-foot__go" @tap="goPage('/pages/album/upload')">
-							<text class="th-film-foot__go-txt">上传新照片</text>
-						</view>
-					</view>-->
-				</view>
+							<text class="th-film-foot__txt">{{ filmSummaryText }}</text>
+							<view class="th-film-foot__go" @tap="goPage('/pages/album/upload')">
+								<text class="th-film-foot__go-txt">上传新照片</text>
+							</view>
+						</view>-->
+					</view>
+				</template>
 
 				<!-- 新增 2：今晚玩一局 · 聚会游戏速开区 -->
 				<template v-if="gameVisible && visibleHomeGames.length">
@@ -373,7 +441,7 @@
 				<!-- 新增 3：宫格广告位 -->
 				<!-- #ifdef MP-WEIXIN -->
 				<view class="th-ad-grid">
-					<ad unit-id="adunit-7a1e5e50b619b450" ad-theme="black"></ad>
+					<noir-ad unit-id="adunit-7a1e5e50b619b450" ad-theme="black" />
 				</view>
 				<!-- #endif -->
 
@@ -423,7 +491,7 @@
 					<text class="th-footer-quote__sub">LOVENOTE · TOGETHER DAY {{ displayDays }}</text>
 				</view>
 				<view class="ad-view">
-					<ad unit-id="adunit-38461899baf8b875"></ad>
+					<noir-ad unit-id="adunit-38461899baf8b875" />
 				</view>
 			</view>
 		</template>
@@ -432,6 +500,7 @@
 
 <script>
 	import { DEFAULT_AVATAR, getCachedUserProfile, hasValidLogin } from '@/common/auth-center.js'
+	import { buildPageLoginUrl } from '@/common/auth-entry.js'
 	import { getAnniversaryApi } from '@/common/api/anniversary.js'
 	import { getDailyApi } from '@/common/api/daily.js'
 	import { getHomeApi } from '@/common/api/home.js'
@@ -444,6 +513,8 @@
 	import { getThemeArt } from '@/common/theme.js'
 	import { getNavBarHeight, getNavBarMetrics } from '@/common/utils/nav-bar.js'
 	import { getPhotoGridSession } from '@/common/utils/photo-grid-selector.js'
+	import { buildAvatarCdnUrl, buildThumbCdnUrl } from '@/common/utils/file-upload.js'
+	import { openImageViewer } from '@/common/utils/image-viewer.js'
 	import { useAppStateStore } from '@/store/app-state.js'
 	import { buildOverviewStats } from '@/store/modules/overview.js'
 	import LoveGameIcon from '@/components/love-game-icon/love-game-icon.vue'
@@ -583,6 +654,9 @@
 			feedVisible() {
 				return Boolean(this.settings && this.settings.feedVisible === true)
 			},
+			albumVisible() {
+				return Boolean(this.settings && this.settings.albumVisible === true)
+			},
 			gameVisible() {
 				return !this.settings || this.settings.gameVisible !== false
 			},
@@ -603,11 +677,12 @@
 				)
 			},
 			displayUserAvatar() {
-				return (
+				const raw = (
 					(this.userInfo && (this.userInfo.avatarUrl || this.userInfo.avatar)) ||
 					(this.selfInfo && this.selfInfo.avatarUrl) ||
 					DEFAULT_AVATAR
 				)
+				return buildAvatarCdnUrl(raw)
 			},
 			partnerName() {
 				return (this.activeCouple && this.activeCouple.partnerNickname) || '待绑定'
@@ -617,7 +692,7 @@
 			},
 			displayPartnerAvatar() {
 				if (!this.activeCouple) return ''
-				return this.partnerAvatar || DEFAULT_AVATAR
+				return buildAvatarCdnUrl(this.partnerAvatar || DEFAULT_AVATAR)
 			},
 			selfGenderMeta() {
 				const gender = Number(
@@ -721,14 +796,18 @@
 				return `共 ${shown} 张 · 最近更新 ${latest}`
 			},
 			visibleQuickItems() {
+				const iconDir = `/static/images/home/quick-access/${this.themeKey}`
 				const all = [
-					{ action: 'anniversary', label: '纪念日', glyph: '纪' },
-					{ action: 'feed', label: '双人日常', glyph: '日', visible: this.feedVisible },
-					{ action: 'album', label: '照片', glyph: '照' },
-					{ action: 'plan', label: '愿望单', glyph: '愿' },
-					{ action: 'game', label: '聚会游戏', glyph: '玩', visible: this.gameVisible }
+					{ action: 'anniversary', label: '纪念日', icon: `${iconDir}/anniversary.png` },
+					{ action: 'feed', label: '双人日常', icon: `${iconDir}/daily.png`, visible: this.feedVisible },
+					{ action: 'album', label: '照片', icon: `${iconDir}/album.png`, visible: this.albumVisible },
+					{ action: 'plan', label: '愿望单', icon: `${iconDir}/wishes.png` },
+					{ action: 'game', label: '聚会游戏', icon: `${iconDir}/games.png`, visible: this.gameVisible }
 				]
 				return all.filter((item) => item.visible !== false)
+			},
+			assistantBotIcon() {
+				return `/static/images/home/assistant-bot/${this.themeKey}.png`
 			},
 			visibleHomeGames() {
 				const items = (this.settings && this.settings.gameItems) || {}
@@ -744,6 +823,13 @@
 				const r = this.activeGameRoom
 				const code = r.roomCode ? `房间 ${r.roomCode} · ` : ''
 				return `${code}${r.playerCount || 1}/${r.maxPlayers || 6} 人`
+			}
+		},
+		watch: {
+			albumVisible(next, prev) {
+				if (next && !prev && this.isLoggedIn && this.photoTotal === null) {
+					this.loadPhotoBlock()
+				}
 			}
 		},
 		mounted() {
@@ -825,6 +911,7 @@
 					// 一次调用取回整页数据（home/getDashboard），原来这里是 8 个并发请求
 					const result = await getHomeApi().getDashboard({
 						feed: this.feedVisible,
+						album: this.albumVisible,
 						game: this.gameVisible
 					})
 					if (isAuthErrorResult(result)) {
@@ -880,7 +967,7 @@
 				if (dashboard.anniversary) {
 					this.applyAnniversaries(dashboard.anniversary)
 				}
-				if (dashboard.photo) {
+				if (dashboard.photo && this.albumVisible) {
 					this.applyPhotos(dashboard.photo)
 				}
 				if (dashboard.daily && this.feedVisible) {
@@ -917,7 +1004,7 @@
 
 				if (want('points')) tasks.push(this.loadPointsBlock())
 				if (want('anniversary')) tasks.push(this.loadAnniversaryBlock())
-				if (want('photo')) tasks.push(this.loadPhotoBlock())
+				if (want('photo') && this.albumVisible) tasks.push(this.loadPhotoBlock())
 				if (want('daily') && this.feedVisible) tasks.push(this.loadDailyBlock())
 				if (want('plan')) tasks.push(this.loadPlanBlock())
 				if (want('game') && this.gameVisible) tasks.push(this.loadGameBlock(force))
@@ -1039,7 +1126,7 @@
 					authorShort: author.slice(0, 1),
 					time: formatTimeShort(p.create_time),
 					content: String(p.content || '分享了一条新动态').trim(),
-					cover: media ? (media.thumbnail_url || media.url || '') : '',
+					cover: media ? buildThumbCdnUrl(media.thumbnail_url || media.url || '') : '',
 					likeCount: Number(p.like_count || 0),
 					commentCount: Array.isArray(p.comment_list) ? p.comment_list.length : Number(p.comment_count || 0),
 					location: loc
@@ -1126,18 +1213,31 @@
 				this.handlePhotoTap(payload.photo, payload.index || 0)
 			},
 			handlePhotoTap(photo, index = 0) {
-				if (!photo || !photo.url) {
+				if (!photo) {
 					this.goPage('/pages/album/list')
 					return
 				}
-				// 只预览当前上墙的照片（「+N 全部」以外的），避免滑到没展示的那张
-				const urls = this.recentPhotos.slice(0, this.displayedPhotoCount).map((p) => p.url).filter(Boolean)
-				if (urls.length) {
-					uni.previewImage({
-						urls,
-						current: Math.max(0, Math.min(index, urls.length - 1))
+				if (photo.isVideo && photo.id) {
+					uni.navigateTo({
+						url: `/pages/album/photo-detail?photoId=${encodeURIComponent(photo.id)}`
 					})
+					return
 				}
+				// 只预览当前上墙的图片（「+N 全部」与视频项以外的），避免把视频塞进图片查看器
+				const displayed = this.recentPhotos.slice(0, this.displayedPhotoCount)
+				const imageItems = displayed
+					.filter((p) => p && !p.isVideo && p.url)
+					.map((p) => ({
+						id: p.id,
+						thumbnailUrl: p.thumb,
+						originalUrl: p.url
+					}))
+				if (!imageItems.length) {
+					this.goPage('/pages/album/list')
+					return
+				}
+				const targetIndex = imageItems.findIndex((item) => photo.id && item.id === photo.id)
+				openImageViewer(imageItems, targetIndex >= 0 ? targetIndex : Math.max(0, Math.min(index, imageItems.length - 1)))
 			},
 			handleLaunchGame(game) {
 				if (!game || !game.gameType) return
@@ -1159,6 +1259,15 @@
 					uni.navigateTo({ url: `${url}?roomId=${encodeURIComponent(this.activeGameRoom.roomId)}` })
 				}
 			},
+			handleOpenAssistant() {
+				const targetUrl = '/pages/assistant/index'
+				if (!this.syncLoginState()) {
+					const loginUrl = buildPageLoginUrl(targetUrl) || `/pages/login/index?redirect=${encodeURIComponent(targetUrl)}`
+					uni.navigateTo({ url: loginUrl })
+					return
+				}
+				this.goPage(targetUrl)
+			},
 			handleQuickTap(item) {
 				if (!item) return
 				if (item.action === 'feed') {
@@ -1169,11 +1278,14 @@
 					this.$emit('switch-tab', 'game')
 					return
 				}
+				if (item.action === 'assistant') {
+					this.handleOpenAssistant()
+					return
+				}
 				const routeMap = {
 					anniversary: '/pages/anniversary/list',
 					album: '/pages/album/list',
-					plan: '/pages/plan/list',
-					assistant: '/pages/assistant/index'
+					plan: '/pages/plan/list'
 				}
 				if (routeMap[item.action]) {
 					uni.navigateTo({ url: routeMap[item.action] })
@@ -1896,150 +2008,423 @@
 		color: rgba(var(--noir-gold-rgb), 0.72);
 	}
 
-	/* 3. 5-COL QUICK ENTRY STRIP */
+	/* 3. 快捷入口：轻量、清楚、整块都可点 */
 	.th-quick {
 		display: flex;
+		align-items: stretch;
 		gap: 12rpx;
 	}
 
 	.th-q {
+		position: relative;
 		flex: 1;
-		padding: 20rpx 6rpx 18rpx;
+		min-width: 0;
+		min-height: 132rpx;
+		padding: 16rpx 4rpx 14rpx;
 		border-radius: 24rpx;
-		border: 1rpx solid var(--noir-border);
-		background: var(--noir-glass-1);
+		border: 1rpx solid rgba(var(--noir-text-rgb), 0.06);
+		background: var(--noir-sheet-hi);
+		box-shadow: 0 8rpx 20rpx rgba(var(--noir-shadow-rgb), 0.045);
 		display: flex;
 		flex-direction: column;
 		align-items: center;
+		justify-content: center;
+		box-sizing: border-box;
+		transition: transform 0.16s ease, background-color 0.16s ease;
+	}
+
+	.th-q:active {
+		transform: translateY(2rpx) scale(0.97);
+		background: rgba(var(--noir-primary-rgb), 0.09);
 	}
 
 	.th-q__ic {
-		width: 58rpx;
-		height: 58rpx;
-		border-radius: 50%;
-		border: 1rpx solid rgba(var(--noir-gold-rgb), 0.42);
-		background: rgba(var(--noir-gold-rgb), 0.08);
+		width: 76rpx;
+		height: 76rpx;
 		display: flex;
 		align-items: center;
 		justify-content: center;
 	}
 
-	.th-q__glyph {
-		font-family: "Songti SC", "SimSun", serif;
-		font-size: 24rpx;
-		color: var(--noir-gold-soft);
+	.th-q__img {
+		display: block;
+		width: 100%;
+		height: 100%;
 	}
 
 	.th-q__lbl {
-		margin-top: 12rpx;
+		margin-top: 10rpx;
 		font-size: 20rpx;
-		color: rgba(var(--noir-text-rgb), 0.78);
+		line-height: 1.2;
+		font-weight: 500;
+		color: var(--noir-text-strong);
 		white-space: nowrap;
 	}
 
-	/* AI 聊天回复助手 · 独立展示卡 */
+	/* AI 助手：左侧文案与 CTA，右侧机器人插画，示例对话独立成行 */
 	.th-ai-card {
-		margin-top: 20rpx;
-		padding: 22rpx 24rpx;
-		border-radius: 26rpx;
-		border: 1rpx solid var(--noir-border-gold);
-		background: linear-gradient(135deg, rgba(var(--noir-gold-rgb), 0.14), rgba(var(--noir-coral-rgb), 0.08) 54%, var(--noir-glass-1));
-		display: flex;
-		align-items: center;
-		gap: 18rpx;
+		position: relative;
+		overflow: hidden;
+		margin-top: 22rpx;
+		padding: 22rpx;
+		border-radius: 30rpx;
+		border: 1rpx solid rgba(var(--noir-primary-rgb), 0.18);
+		background: linear-gradient(135deg, var(--noir-sheet-hi) 0%, rgba(var(--noir-primary-rgb), 0.09) 100%);
+		box-shadow: 0 12rpx 30rpx rgba(var(--noir-shadow-rgb), 0.06);
 		box-sizing: border-box;
+		transition: transform 0.16s ease, opacity 0.16s ease;
 	}
 
-	.th-ai-card__ic {
-		width: 68rpx;
-		height: 68rpx;
-		border-radius: 22rpx;
-		border: 1rpx solid rgba(var(--noir-gold-rgb), 0.45);
-		background: rgba(var(--noir-gold-rgb), 0.12);
+	.th-ai-card:active {
+		transform: scale(0.985);
+		opacity: 0.94;
+	}
+
+	.th-ai-card__bg {
+		position: absolute;
+		z-index: 0;
+		top: 0;
+		left: 0;
+		width: 100%;
+		height: 100%;
+		opacity: 0.24;
+		pointer-events: none;
+	}
+
+	.th-ai-card__content {
+		position: relative;
+		z-index: 1;
+	}
+
+	.th-ai-card__hero {
 		display: flex;
 		align-items: center;
-		justify-content: center;
-		flex-shrink: 0;
+		gap: 6rpx;
+		min-height: 158rpx;
 	}
 
-	.th-ai-card__glyph {
-		font-family: "Songti SC", "SimSun", serif;
-		font-size: 30rpx;
-		line-height: 1;
-		font-weight: 600;
-		color: var(--noir-gold-soft);
-	}
-
-	.th-ai-card__body {
+	.th-ai-card__copy {
 		flex: 1;
 		min-width: 0;
 	}
 
-	.th-ai-card__head {
+	.th-ai-card__bot {
+		width: 156rpx;
+		height: 156rpx;
+		margin-right: -4rpx;
+		flex-shrink: 0;
+	}
+
+	.th-ai-card__kicker-row {
 		display: flex;
 		align-items: center;
-		gap: 10rpx;
+		gap: 8rpx;
+	}
+
+	.th-ai-card__dot {
+		width: 8rpx;
+		height: 8rpx;
+		border-radius: 50%;
+		background: var(--noir-primary);
+		flex-shrink: 0;
+	}
+
+	.th-ai-card__kicker {
+		font-family: "SF Mono", "Consolas", monospace;
+		font-size: 17rpx;
+		line-height: 1;
+		letter-spacing: 2rpx;
+		color: var(--noir-primary);
 	}
 
 	.th-ai-card__title {
-		font-size: 26rpx;
+		display: block;
+		margin-top: 7rpx;
+		font-size: 29rpx;
 		line-height: 1.3;
 		font-weight: 600;
 		color: var(--noir-text-strong);
 	}
 
-	.th-ai-card__badge {
-		height: 30rpx;
-		padding: 0 12rpx;
-		border-radius: 999rpx;
-		border: 1rpx solid rgba(var(--noir-gold-rgb), 0.42);
-		background: rgba(var(--noir-gold-rgb), 0.14);
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		flex-shrink: 0;
-		box-sizing: border-box;
-	}
-
-	.th-ai-card__badge-txt {
-		font-family: "SF Mono", "Consolas", monospace;
-		font-size: 18rpx;
-		line-height: 1;
-		font-weight: 600;
-		color: var(--noir-gold);
-		letter-spacing: 1rpx;
-	}
-
 	.th-ai-card__desc {
 		display: block;
-		margin-top: 6rpx;
-		font-size: 21rpx;
-		line-height: 1.4;
-		color: rgba(var(--noir-text-rgb), 0.68);
+		margin-top: 5rpx;
+		font-size: 20rpx;
+		line-height: 1.35;
+		color: var(--noir-text-muted);
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 
 	.th-ai-card__cta {
-		flex-shrink: 0;
-		height: 52rpx;
-		padding: 0 16rpx 0 20rpx;
-		border-radius: 999rpx;
-		border: 1rpx solid rgba(var(--noir-gold-rgb), 0.36);
-		background: rgba(var(--noir-gold-rgb), 0.1);
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		gap: 4rpx;
+		gap: 6rpx;
+		margin-top: 13rpx;
+		height: 52rpx;
+		padding: 0 18rpx;
+		border-radius: 999rpx;
+		background: var(--noir-primary);
+		box-shadow: 0 8rpx 18rpx rgba(var(--noir-primary-rgb), 0.18);
 		box-sizing: border-box;
 	}
 
 	.th-ai-card__cta-txt {
-		font-size: 21rpx;
+		font-size: 20rpx;
 		line-height: 1;
+		font-weight: 600;
+		color: var(--noir-bg);
+		white-space: nowrap;
+	}
+
+	.th-ai-card__cta-arr {
+		font-size: 26rpx;
+		line-height: 1;
+		font-weight: 600;
+		color: var(--noir-bg);
+		margin-top: -2rpx;
+	}
+
+	.th-ai-card__preview {
+		min-height: 56rpx;
+		margin-top: 12rpx;
+		padding: 10rpx 14rpx;
+		border-radius: 18rpx;
+		border: 1rpx solid rgba(var(--noir-primary-rgb), 0.09);
+		background: rgba(var(--noir-primary-rgb), 0.07);
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10rpx;
+		box-sizing: border-box;
+	}
+
+	.th-ai-card__sample-copy {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.th-ai-card__sample-label {
+		display: block;
+		font-size: 16rpx;
+		line-height: 1.1;
+		color: var(--noir-primary);
+	}
+
+	.th-ai-card__sample {
+		display: block;
+		margin-top: 3rpx;
+		font-size: 20rpx;
+		line-height: 1.2;
+		color: var(--noir-text-sub);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.th-ai-card__chips {
+		display: flex;
+		align-items: center;
+		gap: 8rpx;
+		flex-shrink: 0;
+	}
+
+	.th-ai-card__chip {
+		height: 32rpx;
+		padding: 0 11rpx;
+		border-radius: 999rpx;
+		font-size: 17rpx;
+		line-height: 32rpx;
+		background: rgba(var(--noir-text-rgb), 0.055);
+		color: var(--noir-text-sub);
+		white-space: nowrap;
+	}
+
+	.th-ai-card__chip--accent {
+		background: rgba(var(--noir-primary-rgb), 0.15);
+		color: var(--noir-primary);
 		font-weight: 500;
+	}
+
+	/* 未登录态 AI 助手突出主推卡（仅用 --noir-* 令牌适配全主题） */
+	.th-ai-card--guest {
+		margin-top: 0;
+		margin-bottom: 22rpx;
+		padding: 26rpx 24rpx 24rpx;
+		border: 2rpx solid rgba(var(--noir-primary-rgb), 0.44);
+		background: linear-gradient(135deg, rgba(var(--noir-primary-rgb), 0.16) 0%, var(--noir-sheet-hi) 48%, rgba(var(--noir-gold-rgb), 0.16) 100%);
+		box-shadow: 0 18rpx 42rpx rgba(var(--noir-primary-rgb), 0.18), 0 8rpx 22rpx rgba(var(--noir-shadow-rgb), 0.08);
+	}
+
+	.th-ai-card__glow {
+		position: absolute;
+		z-index: 0;
+		top: -40rpx;
+		right: -20rpx;
+		width: 280rpx;
+		height: 280rpx;
+		border-radius: 50%;
+		background: radial-gradient(circle, rgba(var(--noir-primary-rgb), 0.24) 0%, rgba(var(--noir-gold-rgb), 0.10) 46%, transparent 72%);
+		pointer-events: none;
+	}
+
+	.th-ai-card__top-bar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12rpx;
+		margin-bottom: 10rpx;
+	}
+
+	.th-ai-card__dot--pulse {
+		width: 10rpx;
+		height: 10rpx;
+		box-shadow: 0 0 0 4rpx rgba(var(--noir-primary-rgb), 0.22);
+		animation: thAiPulse 2s ease-in-out infinite;
+	}
+
+	@keyframes thAiPulse {
+		0%, 100% {
+			opacity: 1;
+			transform: scale(1);
+		}
+		50% {
+			opacity: 0.55;
+			transform: scale(0.82);
+		}
+	}
+
+	.th-ai-card__badge {
+		height: 36rpx;
+		padding: 0 14rpx;
+		border-radius: 999rpx;
+		background: var(--noir-btn-gradient);
+		box-shadow: 0 6rpx 14rpx rgba(var(--noir-primary-rgb), 0.24);
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		flex-shrink: 0;
+	}
+
+	.th-ai-card__badge-txt {
+		font-size: 18rpx;
+		font-weight: 600;
+		line-height: 1;
+		letter-spacing: 1rpx;
+		color: var(--noir-text-warm);
+		white-space: nowrap;
+	}
+
+	.th-ai-card__hero--guest {
+		min-height: 168rpx;
+		gap: 10rpx;
+	}
+
+	.th-ai-card__title--guest {
+		margin-top: 2rpx;
+		font-family: "Songti SC", "SimSun", Georgia, serif;
+		font-size: 34rpx;
+		line-height: 1.28;
+		font-weight: 600;
+		letter-spacing: 1rpx;
+	}
+
+	.th-ai-card__desc--guest {
+		margin-top: 8rpx;
+		font-size: 22rpx;
+		line-height: 1.5;
+		color: var(--noir-text-sub);
+		white-space: normal;
+		overflow: visible;
+		text-overflow: clip;
+	}
+
+	.th-ai-card__bot--guest {
+		width: 170rpx;
+		height: 170rpx;
+		margin-right: -6rpx;
+	}
+
+	.th-ai-card__cta-row {
+		display: flex;
+		align-items: center;
+		gap: 14rpx;
+		margin-top: 16rpx;
+	}
+
+	.th-ai-card__cta--guest {
+		margin-top: 0;
+		height: 58rpx;
+		padding: 0 24rpx;
+		background: var(--noir-btn-gradient);
+		box-shadow: 0 10rpx 24rpx rgba(var(--noir-primary-rgb), 0.30);
+	}
+
+	.th-ai-card__cta-txt--guest {
+		font-size: 23rpx;
+		font-weight: 600;
+		color: var(--noir-text-warm);
+	}
+
+	.th-ai-card__cta-arr--guest {
+		font-size: 28rpx;
+		color: var(--noir-text-warm);
+	}
+
+	.th-ai-card__cta-hint {
+		font-size: 20rpx;
+		color: var(--noir-gold);
+		font-weight: 500;
+		white-space: nowrap;
+	}
+
+	.th-ai-card__preview--guest {
+		display: block;
+		margin-top: 16rpx;
+		padding: 14rpx 16rpx;
+		border-radius: 20rpx;
+		border: 1rpx solid rgba(var(--noir-primary-rgb), 0.16);
+		background: rgba(var(--noir-primary-rgb), 0.08);
+	}
+
+	.th-ai-card__preview-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10rpx;
+	}
+
+	.th-ai-card__teaser {
+		display: flex;
+		align-items: center;
+		gap: 10rpx;
+		margin-top: 10rpx;
+		padding-top: 10rpx;
+		border-top: 1rpx dashed rgba(var(--noir-primary-rgb), 0.18);
+	}
+
+	.th-ai-card__teaser-tag {
+		flex-shrink: 0;
+		height: 30rpx;
+		padding: 0 10rpx;
+		border-radius: 8rpx;
+		background: rgba(var(--noir-gold-rgb), 0.18);
 		color: var(--noir-gold-soft);
+		font-size: 17rpx;
+		line-height: 30rpx;
+		font-weight: 600;
+	}
+
+	.th-ai-card__teaser-txt {
+		flex: 1;
+		min-width: 0;
+		font-size: 20rpx;
+		line-height: 1.35;
+		color: var(--noir-text-sub);
+		overflow: hidden;
+		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 

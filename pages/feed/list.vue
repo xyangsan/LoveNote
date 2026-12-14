@@ -1,56 +1,54 @@
 <template>
 	<view class="moments-page" :class="themeClass" @click="closeActionPanel">
-		<uv-navbar
-			:bg-color="navBarBgColor"
-			:border="navBarOpaque"
-			:height="navContentHeight + 'px'"
-			:fixed="true"
-			:placeholder="false"
-			left-icon=""
-			title=""
+		<view
+			class="feed-navbar"
+			:class="{ 'feed-navbar--opaque': navBarOpaque }"
+			:style="{ paddingTop: statusBarHeight + 'px', backgroundColor: navBarBgColor }"
 		>
-			<template #left>
-				<view style="width: 60rpx;"></view>
-			</template>
-
-			<template #center>
-				<text
-					class="feed-navbar__title"
-					:class="{ 'feed-navbar__title--opaque': navBarOpaque }"
-					:style="{ color: navTextColor }"
-				>双人日常</text>
-			</template>
-
-			<template #right>
-				<view class="feed-navbar__actions" :style="{ marginRight: navRightInset + 'px' }">
-					<view class="feed-navbar__cover-action" :class="{ 'feed-navbar__cover-action--opaque': navBarOpaque }" @click.stop="openCoverActionSheet">
-						<text class="feed-navbar__cover-text" :style="{ color: navTextColor }">{{ '编辑封面' }}</text>
-					</view>
-					<view class="feed-navbar__publish" :class="{ 'feed-navbar__publish--opaque': navBarOpaque }" @click.stop="goPublish()">
-						<uv-icon name="camera-fill" size="48" :color="navTextColor"></uv-icon>
+			<view class="feed-navbar__content" :style="{ height: navContentHeight + 'px' }">
+				<view class="feed-navbar__side feed-navbar__side--left">
+					<view style="width: 60rpx;"></view>
+				</view>
+				<view class="feed-navbar__center">
+					<text
+						class="feed-navbar__title"
+						:class="{ 'feed-navbar__title--opaque': navBarOpaque }"
+						:style="{ color: navTextColor }"
+					>双人日常</text>
+				</view>
+				<view class="feed-navbar__side feed-navbar__side--right">
+					<view class="feed-navbar__actions" :style="{ marginRight: navRightInset + 'px' }">
+						<view class="feed-navbar__cover-action" :class="{ 'feed-navbar__cover-action--opaque': navBarOpaque }" @click.stop="openCoverActionSheet">
+							<text class="feed-navbar__cover-text" :style="{ color: navTextColor }">{{ '编辑封面' }}</text>
+						</view>
+						<view class="feed-navbar__publish" :class="{ 'feed-navbar__publish--opaque': navBarOpaque }" @click.stop="goPublish()">
+							<fui-icon name="camera-fill" :size="48" :color="navTextColor"></fui-icon>
+						</view>
 					</view>
 				</view>
-			</template>
-		</uv-navbar>
+			</view>
+		</view>
 		<view class="moments-shell">
 
 			<view class="moments-header">
 				<image
 					class="moments-header__cover"
-					:src="coverImage"
+					:src="displayCoverImage"
 					mode="aspectFill"
+					webp
 				></image>
 				<view class="moments-header__mask"></view>
 				<view class="moments-header__user">
 					<text class="moments-header__name">{{ headerNickname }}</text>
 					<fui-avatar
 						class="moments-header__avatar"
-						:src="headerAvatar"
+						:src="displayHeaderAvatar"
 						error-src="/static/user-empty.png"
 						width="120"
 						height="120"
 						background="rgba(var(--noir-wash-rgb), 0.10)"
 						radius="14"
+						webp
 					></fui-avatar>
 				</view>
 			</view>
@@ -69,17 +67,18 @@
 				<template v-for="item in displayList" :key="item.key">
 					<view v-if="item.type === 'ad'" class="ad-view">
 						<!-- #ifdef MP-WEIXIN -->
-						<ad unit-id="adunit-230be1ed0ea4b29b"></ad>
+						<noir-ad unit-id="adunit-230be1ed0ea4b29b" />
 						<!-- #endif -->
 					</view>
 					<view v-else class="moment-item" @click.stop>
 						<fui-avatar
-							:src="item.post.author_snapshot && item.post.author_snapshot.avatar_url"
+							:src="getAuthorAvatarUrl(item.post)"
 							error-src="/static/user-empty.png"
 							width="84"
 							height="84"
 							background="rgba(var(--noir-wash-rgb), 0.10)"
 							radius="12"
+							webp
 						></fui-avatar>
 
 						<view class="moment-item__main">
@@ -108,8 +107,10 @@
 								v-else-if="isImagePost(item.post) && item.post.media_list.length === 1"
 								class="moment-image--single"
 								:style="singleMediaBoxStyle(item.post)"
-								:src="getPostMediaThumbnailUrl(item.post.media_list[0])"
+								:src="getSinglePostMediaUrl(item.post.media_list[0])"
 								mode="aspectFill"
+								lazy-load
+								webp
 								@click.stop="previewImages(item.post, 0)"
 							/>
 
@@ -118,8 +119,10 @@
 									v-for="(media, index) in item.post.media_list"
 									:key="`${item.post._id}_${index}`"
 									class="moment-images__item"
-									:src="getPostMediaThumbnailUrl(media)"
+									:src="getGridPostMediaUrl(media)"
 									mode="aspectFill"
+									lazy-load
+									webp
 									@click.stop="previewImages(item.post, index)"
 								/>
 							</view>
@@ -238,13 +241,21 @@ import { navigateToTab } from '@/common/utils/tab-nav.js'
 import { DEFAULT_AVATAR, getCachedUserProfile } from '../../common/auth-center.js'
 import { getDailyApi } from '../../common/api/daily.js'
 import { getUserApi } from '../../common/api/user.js'
-import { uploadFileWithModule } from '../../common/utils/file-upload.js'
+import {
+	uploadFileWithModule,
+	compressImageBeforeUpload,
+	buildAvatarCdnUrl,
+	buildThumbCdnUrl,
+	buildCoverCdnUrl
+} from '../../common/utils/file-upload.js'
 import { openImageViewer } from '../../common/utils/image-viewer.js'
+import { ensureEmojiFontLoaded } from '@/common/utils/font-loader.js'
 import { useAppStateStore } from '../../store/app-state.js'
 import { requirePageLogin } from '@/common/auth-entry.js'
 import { getThemeCoral, getThemeArt } from '@/common/theme.js'
 import { consumePageRefresh } from '@/common/utils/page-refresh.js'
 import LoveCoupleGuide from '@/components/love-couple-guide/love-couple-guide.vue'
+import LoveEditorPicker from './components/love-editor-picker/love-editor-picker.vue'
 
 // 发布页保存成功后会打这个标记，列表页在 onShow 里消费并重拉首屏
 const FEED_REFRESH_KEY = 'feed'
@@ -338,7 +349,8 @@ function getChooseResultFilePath(result = {}) {
 
 export default {
 	components: {
-		LoveCoupleGuide
+		LoveCoupleGuide,
+		LoveEditorPicker
 	},
 	data() {
 		return {
@@ -386,6 +398,7 @@ export default {
 	onLoad() {
 		// 未登录先跳登录页，登录成功后由登录页 redirect 回本页（分享 / 扫码可直接落地本页）
 		if (!requirePageLogin()) return
+		ensureEmojiFontLoaded()
 		this.setupNavBar()
 		this.syncHeaderProfile()
 		this.loadPostList(true)
@@ -399,6 +412,9 @@ export default {
 			const avatar = String(this.headerProfile.avatarUrl || '').trim()
 			return avatar || DEFAULT_AVATAR
 		},
+		displayHeaderAvatar() {
+			return buildAvatarCdnUrl(this.headerAvatar)
+		},
 		coverImage() {
 			const customCover = String(this.headerProfile.momentsCoverUrl || '').trim()
 			if (customCover) {
@@ -408,6 +424,9 @@ export default {
 			const mediaCover = firstPost ? resolvePostCover(firstPost) : ''
 			// 第一条带媒体的动态作封面，没有则用当前主题的兜底图
 			return mediaCover || getThemeArt('feed')
+		},
+		displayCoverImage() {
+			return buildCoverCdnUrl(this.coverImage)
 		},
 		hasCustomCover() {
 			// url 与 fileId 任一存在都算「设置过封面」：老数据可能只有 fileId
@@ -597,6 +616,7 @@ export default {
 						uni.chooseMedia({
 							count: 1,
 							mediaType: ['image'],
+							sizeType: ['compressed'],
 							sourceType: [sourceType],
 							success: (result) => {
 								resolve(getChooseResultFilePath(result))
@@ -608,6 +628,7 @@ export default {
 
 					uni.chooseImage({
 						count: 1,
+						sizeType: ['compressed'],
 						sourceType: [sourceType],
 						success: (result) => {
 							resolve(getChooseResultFilePath(result))
@@ -668,8 +689,13 @@ export default {
 				mask: true
 			})
 			try {
+				const compressed = await compressImageBeforeUpload(normalizedFilePath, {
+					maxEdge: 1080,
+					quality: 78,
+					overSize: 100 * 1024
+				})
 				const uploadResult = await uploadFileWithModule({
-					filePath: normalizedFilePath,
+					filePath: (compressed && compressed.path) || normalizedFilePath,
 					module: 'daily/covers',
 					prefix: 'feed-cover',
 					fileType: 'image'
@@ -1100,31 +1126,10 @@ export default {
 					return Math.abs(a.top) - Math.abs(b.top)
 				})
 			const nextActiveId = visibleList.length ? visibleList[0].id : ''
-			if (nextActiveId === this.activeAutoVideoId) {
-				const activePost = this.getVideoPostById(nextActiveId)
-				const activeVideo = activePost ? this.getFeedVideoComponent(activePost) : null
-				if (activeVideo && typeof activeVideo.playMuted === 'function') {
-					this.autoVideoRetryCount = 0
-					activeVideo.playMuted()
-				} else if (nextActiveId) {
-					this.retryUpdateActiveAutoVideo()
-				}
-				return
+			if (nextActiveId !== this.activeAutoVideoId) {
+				this.pauseAllFeedVideos(nextActiveId)
+				this.activeAutoVideoId = nextActiveId
 			}
-
-			this.pauseAllFeedVideos(nextActiveId)
-			this.activeAutoVideoId = nextActiveId
-			if (!nextActiveId) {
-				return
-			}
-			const activePost = this.getVideoPostById(nextActiveId)
-			const activeVideo = activePost ? this.getFeedVideoComponent(activePost) : null
-			if (activeVideo && typeof activeVideo.playMuted === 'function') {
-				this.autoVideoRetryCount = 0
-				activeVideo.playMuted()
-				return
-			}
-			this.retryUpdateActiveAutoVideo()
 		},
 		hasFullscreenFeedVideo() {
 			return this.postList.some((post) => {
@@ -1158,25 +1163,25 @@ export default {
 			})
 		},
 		handleVideoFullscreenClose(post = {}) {
-			const videoId = this.getFeedVideoId(post)
-			if (this.visibleVideoMap[videoId]) {
-				this.activeAutoVideoId = videoId
-				const video = this.getFeedVideoComponent(post)
-				if (video && typeof video.playMuted === 'function') {
-					video.playMuted()
-				}
-				return
-			}
 			const video = this.getFeedVideoComponent(post)
 			if (video && typeof video.pause === 'function') {
 				video.pause()
 			}
-			this.updateActiveAutoVideo()
 		},
 		isImagePost(post = {}) {
 			return String(post.media_type || '').toLowerCase() === 'image'
 				&& Array.isArray(post.media_list)
 				&& post.media_list.length > 0
+		},
+		getAuthorAvatarUrl(post = {}) {
+			const raw = (post && post.author_snapshot && post.author_snapshot.avatar_url) || ''
+			return raw ? buildAvatarCdnUrl(raw) : ''
+		},
+		getSinglePostMediaUrl(media = {}) {
+			return buildCoverCdnUrl(getFeedMediaThumbnailUrl(media))
+		},
+		getGridPostMediaUrl(media = {}) {
+			return buildThumbCdnUrl(getFeedMediaThumbnailUrl(media))
 		},
 		getPostMediaThumbnailUrl(media = {}) {
 			return getFeedMediaThumbnailUrl(media)
@@ -1341,6 +1346,44 @@ export default {
 	background: var(--noir-bg);
 	color: var(--noir-text);
 	padding-bottom: calc(184rpx + env(safe-area-inset-bottom));
+}
+
+.feed-navbar {
+	position: fixed;
+	top: 0;
+	left: 0;
+	right: 0;
+	z-index: 11;
+	box-sizing: border-box;
+}
+
+.feed-navbar--opaque {
+	border-bottom: 1rpx solid rgba(var(--noir-gold-rgb), 0.16);
+}
+
+.feed-navbar__content {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 0 26rpx;
+	box-sizing: border-box;
+}
+
+.feed-navbar__side {
+	display: flex;
+	align-items: center;
+	z-index: 2;
+}
+
+.feed-navbar__center {
+	position: absolute;
+	left: 0;
+	right: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	pointer-events: none;
 }
 
 .feed-navbar__left,

@@ -30,9 +30,6 @@
 		hideLoginModal,
 		subscribeLoginModal
 	} from './common/auth-modal.js'
-	import {
-		resetInterstitialAdState
-	} from './common/utils/interstitial-ad.js'
 	import { getPlatformApi } from './common/api/platform.js'
 	import { loadAppSettings } from './common/app-settings.js'
 	import { resetPhotoGridSession } from './common/utils/photo-grid-selector.js'
@@ -106,8 +103,7 @@
 			}
 		},
 		onLaunch() {
-			// 插屏广告每次冷启动重置「已展示」状态：一次 App 运行内最多弹一次
-			resetInterstitialAdState()
+			this.checkAppUpdate()
 			// 首页宫格方案每次冷启动重新分配（进入首页时才会真正选一次）
 			resetPhotoGridSession()
 			installRouteAuthGuard()
@@ -154,14 +150,6 @@
 			// 其它页面直接读 common/app-settings.js 的缓存，不再各自发请求
 			loadAppSettings()
 			this.ensureAppStateStore().initAppBaseInfo()
-			uni.loadFontFace({
-				global: true,
-				family: "Fluent Emoji Flat",
-				source: 'url("https://env-00jxhb140x6o.normal.cloudstatic.cn/fonts/FluentEmojiFlat.ttf")',
-				success() {
-					console.log("font load success");
-				},
-			});
 
 		},
 		onShow() {},
@@ -173,6 +161,57 @@
 				}
 
 				return this.appStateStore
+			},
+			/**
+			 * 小程序冷启动版本更新检查：
+			 * 检测到新版本并下载就绪后提示用户重启应用生效；任何异常均吞掉，不阻塞启动流程。
+			 */
+			checkAppUpdate() {
+				// #ifdef MP
+				try {
+					if (typeof uni === 'undefined' || typeof uni.getUpdateManager !== 'function') {
+						return
+					}
+					const updateManager = uni.getUpdateManager()
+					if (!updateManager) {
+						return
+					}
+					if (typeof updateManager.onCheckForUpdate === 'function') {
+						updateManager.onCheckForUpdate((res) => {
+							if (res && res.hasUpdate) {
+								console.log('检测到小程序新版本，正在后台下载')
+							}
+						})
+					}
+					if (typeof updateManager.onUpdateReady === 'function') {
+						updateManager.onUpdateReady(() => {
+							uni.showModal({
+								title: '发现新版本',
+								content: '新版本已经准备好，重启应用即可体验最新功能。',
+								confirmText: '立即重启',
+								cancelText: '稍后再说',
+								success(res) {
+									if (res && res.confirm && typeof updateManager.applyUpdate === 'function') {
+										updateManager.applyUpdate()
+									}
+								}
+							})
+						})
+					}
+					if (typeof updateManager.onUpdateFailed === 'function') {
+						updateManager.onUpdateFailed(() => {
+							uni.showModal({
+								title: '更新提示',
+								content: '新版本下载失败，请检查网络或删除当前小程序后重新打开。',
+								showCancel: false,
+								confirmText: '知道了'
+							})
+						})
+					}
+				} catch (error) {
+					console.warn('checkAppUpdate failed', error)
+				}
+				// #endif
 			},
 			/**
 			 * 上报「进入小程序」：每次冷启动一条，用于运营后台算每日 UV / 打开次数。

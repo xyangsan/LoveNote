@@ -25,26 +25,47 @@
 			</view>
 
 			<template v-else>
+				<!-- 历史记录加载态 -->
+				<view v-if="loadingHistory && !messages.length" class="ai-loading-state">
+					<fui-loading type="rotate" size="42" color="var(--noir-gold)"></fui-loading>
+					<text class="ai-loading-state__txt">正在整理历史对话…</text>
+				</view>
+
 				<!-- 空态：功能介绍 + 快捷示例 -->
-				<view v-if="!loadingHistory && !messages.length" class="ai-welcome">
+				<view v-else-if="!loadingHistory && !messages.length" class="ai-welcome">
 					<view class="ai-welcome__head">
-						<text class="ai-welcome__kicker">COUPLE REPLY AGENT</text>
-						<text class="ai-welcome__title">读懂 TA 的潜台词，给一句正好合心意的回复</text>
-						<text class="ai-welcome__desc">把对方发来的话粘贴到下方，我帮你分析情绪并提供 3 种不同风格的回复，点一下即可复制。</text>
+						<view class="ai-welcome__hero">
+							<view class="ai-welcome__ic">
+								<image class="ai-welcome__icon" :src="assistantIcon" mode="aspectFit"></image>
+							</view>
+							<view class="ai-welcome__copy">
+								<text class="ai-welcome__kicker">LOVE NOTE · AI</text>
+								<text class="ai-welcome__title">把 TA 的话发来</text>
+								<text class="ai-welcome__desc">读懂情绪，帮你找到合适的回应</text>
+							</view>
+						</view>
+						<view class="ai-welcome__summary">
+							<text class="ai-welcome__summary-txt">潜台词拆解 · 三种语气 · 一键复制</text>
+						</view>
 					</view>
 
 					<view class="ai-presets">
-						<text class="ai-presets__label">常见场景 · 点一下直接试试</text>
+						<view class="ai-presets__head">
+							<text class="ai-presets__label">试试这些场景</text>
+							<text class="ai-presets__hint">点选即可开始</text>
+						</view>
 						<view
 							v-for="sample in samplePrompts"
 							:key="sample.text"
 							class="ai-preset-card"
 							@tap="applySample(sample)"
 						>
-							<text class="ai-preset-card__quote">「{{ sample.text }}」</text>
-							<view class="ai-preset-card__meta">
-								<text class="ai-preset-card__tag">{{ sample.stage }} · {{ sample.goal }}</text>
-								<text class="ai-preset-card__go">去分析 ›</text>
+							<view class="ai-preset-card__body">
+								<text class="ai-preset-card__quote">{{ sample.text }}</text>
+								<text class="ai-preset-card__meta">{{ sample.stage }} · {{ sample.goal }}</text>
+							</view>
+							<view class="ai-preset-card__go">
+								<fui-icon name="arrowright" :size="22" color="var(--noir-primary)"></fui-icon>
 							</view>
 						</view>
 					</view>
@@ -55,9 +76,9 @@
 					<view v-for="(msg, mIdx) in messages" :key="msg.id" class="ai-msg" :class="'ai-msg--' + msg.role">
 						<!-- 用户粘贴的对方消息 -->
 						<view v-if="msg.role === 'user'" class="ai-user-card">
-							<view class="ai-user-card__top">
-								<view v-if="msg.stage || msg.goal" class="ai-user-card__tags">
-									<text v-if="msg.stage" class="ai-mini-tag">{{ msg.stage }}</text>
+							<view v-if="msg.stage || msg.goal" class="ai-user-card__top">
+								<view class="ai-user-card__tags">
+									<text v-if="msg.stage" class="ai-mini-tag ai-mini-tag--gold">{{ msg.stage }}</text>
 									<text v-if="msg.goal" class="ai-mini-tag">{{ msg.goal }}</text>
 								</view>
 								<view v-if="!streaming" class="ai-more-btn" @tap="openMessageActions(msg, mIdx)">
@@ -68,18 +89,33 @@
 								<text class="ai-user-quote__lbl">引用追问</text>
 								<text class="ai-user-quote__txt">{{ msg.quote }}</text>
 							</view>
-							<text class="ai-user-card__txt" selectable>{{ msg.content }}</text>
+							<view class="ai-user-card__body">
+								<text class="ai-user-card__txt" selectable>{{ msg.content }}</text>
+								<view
+									v-if="!streaming && !(msg.stage || msg.goal)"
+									class="ai-more-btn ai-more-btn--inline"
+									@tap="openMessageActions(msg, mIdx)"
+								>
+									<fui-icon name="more-fill" :size="26" color="var(--noir-text-muted)"></fui-icon>
+								</view>
+							</view>
 							<text v-if="msg.background" class="ai-user-card__bg">背景：{{ msg.background }}</text>
 						</view>
 
 						<!-- 助手结构化流式卡片 -->
 						<view v-else class="ai-reply-card">
-							<!-- 卡片顶部栏：情绪/状态 + 更多操作 -->
+							<!-- 卡片顶部栏：参谋徽标 + 情绪/状态 + 更多操作 -->
 							<view class="ai-card-bar">
 								<view class="ai-card-bar__l">
+									<view class="ai-agent-badge">
+										<image class="ai-agent-badge__img" :src="assistantIcon" mode="aspectFit"></image>
+									</view>
 									<text v-if="msg.parsed && msg.parsed.mood" class="ai-mood-badge">{{ msg.parsed.mood }}</text>
 									<text v-else-if="msg.parsed && msg.parsed.refused" class="ai-refuse__badge">仅限恋爱聊天场景</text>
-									<text v-else-if="msg.streaming" class="ai-live-dot">思考与生成中…</text>
+									<view v-else-if="msg.streaming" class="ai-live-status">
+										<view class="ai-live-dot-pulse"></view>
+										<text class="ai-live-dot">思考与生成中…</text>
+									</view>
 									<text v-else class="ai-card-bar__title">回复建议</text>
 								</view>
 								<view v-if="!msg.streaming && !streaming" class="ai-more-btn" @tap="openMessageActions(msg, mIdx)">
@@ -127,20 +163,30 @@
 							<!-- 正常结构化内容（支持流式逐步显现） -->
 							<template v-else>
 								<view v-if="msg.parsed && msg.parsed.insight" class="ai-sec">
-									<text class="ai-sec__lbl">语义与潜台词</text>
+									<view class="ai-sec__head">
+										<view class="ai-sec__dot"></view>
+										<text class="ai-sec__lbl">语义与潜台词</text>
+									</view>
 									<text class="ai-sec__txt" selectable>{{ msg.parsed.insight }}</text>
 								</view>
 
 								<view v-if="msg.parsed && msg.parsed.replies && msg.parsed.replies.length" class="ai-sec">
-									<text class="ai-sec__lbl">推荐回复（点击右侧图标复制）</text>
+									<view class="ai-sec__head">
+										<view class="ai-sec__dot ai-sec__dot--coral"></view>
+										<text class="ai-sec__lbl">推荐回复</text>
+										<text class="ai-sec__sub">点击右侧复制</text>
+									</view>
 									<view class="ai-reply-list">
 										<view
 											v-for="(rep, rIdx) in msg.parsed.replies"
 											:key="rIdx"
 											class="ai-reply-opt"
+											:class="'ai-reply-opt--' + (rIdx % 3)"
 										>
 											<view class="ai-reply-opt__head">
-												<text class="ai-reply-opt__style">{{ rep.style }}</text>
+												<view class="ai-reply-opt__style-pill">
+													<text class="ai-reply-opt__style">{{ rep.style }}</text>
+												</view>
 												<view
 													class="ai-copy-btn"
 													:class="{ 'ai-copy-btn--done': copiedKey === msg.id + '_' + rIdx }"
@@ -149,13 +195,17 @@
 													<fui-icon
 														v-if="copiedKey === msg.id + '_' + rIdx"
 														name="check"
-														:size="24"
+														:size="22"
 														color="var(--noir-green)"
 													></fui-icon>
 													<view v-else class="ai-ic-copy">
 														<view class="ai-ic-copy__back"></view>
 														<view class="ai-ic-copy__front"></view>
 													</view>
+													<text
+														class="ai-copy-btn__txt"
+														:class="{ 'ai-copy-btn__txt--done': copiedKey === msg.id + '_' + rIdx }"
+													>{{ copiedKey === msg.id + '_' + rIdx ? '已复制' : '复制' }}</text>
 												</view>
 											</view>
 											<text class="ai-reply-opt__txt" selectable>{{ rep.text }}</text>
@@ -230,11 +280,12 @@
 								</view>
 
 								<view
-									class="ai-act-ic"
-									:class="{ 'ai-act-ic--disabled': streaming }"
+									class="ai-regen-btn"
+									:class="{ 'ai-regen-btn--disabled': streaming }"
 									@tap="regenerateReply(mIdx)"
 								>
-									<fui-icon name="refresh" :size="28" color="var(--noir-gold)"></fui-icon>
+									<fui-icon name="refresh" :size="24" color="var(--noir-gold)"></fui-icon>
+									<text class="ai-regen-btn__txt">换一批</text>
 								</view>
 							</view>
 						</view>
@@ -264,7 +315,7 @@
 
 		<!-- 向上滚动一定距离后显示的返回底部浮钮 -->
 		<view
-			v-if="showScrollBottom && !featureDisabled && messages.length"
+			v-if="showScrollBottom && !featureDisabled && !selectorOpen && messages.length"
 			class="ai-scroll-bottom"
 			@tap="scrollToBottom"
 		>
@@ -315,24 +366,6 @@
 				</view>
 			</view>
 
-			<!-- 左右结构折叠条：左侧省略提示，右侧向上/向下箭头 -->
-			<view class="ai-selector-bar" @tap="selectorOpen = !selectorOpen">
-				<view class="ai-selector-bar__l">
-					<text
-						class="ai-selector-bar__txt"
-						:class="{ 'ai-selector-bar__txt--active': Boolean(selectedStage || selectedGoal) }"
-					>{{ selectorSummaryText }}</text>
-				</view>
-				<view class="ai-selector-bar__r">
-					<text class="ai-selector-bar__act">{{ selectorOpen ? '收起' : '选择' }}</text>
-					<fui-icon
-						:name="selectorOpen ? 'arrowdown' : 'up'"
-						:size="22"
-						color="var(--noir-gold)"
-					></fui-icon>
-				</view>
-			</view>
-
 			<view v-if="quotedContext" class="ai-quote-bar">
 				<view class="ai-quote-bar__body">
 					<text class="ai-quote-bar__lbl">追问引用</text>
@@ -354,33 +387,32 @@
 				/>
 			</view>
 
-			<view class="ai-input-row">
-				<view class="ai-input-box">
-					<textarea
-						v-model="inputText"
-						class="ai-textarea"
-						:placeholder="quotedContext ? '输入你的追问或对方后续回复…' : '粘贴 TA 发来的话，帮你读懂潜台词并给回复…'"
-						placeholder-class="ai-placeholder"
-						maxlength="500"
-						:auto-height="true"
-						:fixed="true"
-						:cursor-spacing="20"
-					/>
-				</view>
-				<view
-					class="ai-send-btn"
-					:class="{ 'ai-send-btn--disabled': !canSend }"
-					@tap="handleSend"
-				>
-					<text class="ai-send-btn__txt">{{ streaming ? '生成中' : '分析' }}</text>
-				</view>
-			</view>
+			<!-- 紧凑工具胶囊行：场景偏好 + 背景补充 + 激励广告 -->
+			<view class="ai-toolbar">
+				<view class="ai-toolbar__l">
+					<view
+						class="ai-tool-chip ai-tool-chip--scene"
+						:class="{ 'ai-tool-chip--active': Boolean(selectedStage || selectedGoal) || selectorOpen }"
+						@tap="selectorOpen = !selectorOpen"
+					>
+						<text class="ai-tool-chip__txt">{{ selectorChipText }}</text>
+						<fui-icon
+							:name="selectorOpen ? 'arrowdown' : 'up'"
+							:size="20"
+							:color="(selectedStage || selectedGoal) || selectorOpen ? 'var(--noir-gold)' : 'var(--noir-text-sub)'"
+						></fui-icon>
+					</view>
 
-			<view class="ai-dock-foot">
-				<view class="ai-dock-foot__l">
-					<text class="ai-dock-foot__link" @tap="showBgInput = !showBgInput">
-						{{ showBgInput ? '收起背景补充' : '＋ 补充背景' }}
-					</text>
+					<view
+						class="ai-tool-chip"
+						:class="{ 'ai-tool-chip--active': showBgInput || Boolean(backgroundText) }"
+						@tap="showBgInput = !showBgInput"
+					>
+						<text class="ai-tool-chip__txt">{{ showBgInput ? '收起背景' : '＋ 背景' }}</text>
+					</view>
+				</view>
+
+				<view class="ai-toolbar__r">
 					<view
 						v-if="showAdRewardEntry"
 						class="ai-ad-btn"
@@ -390,8 +422,30 @@
 						<text class="ai-ad-btn__txt">{{ adRewardBtnText }}</text>
 					</view>
 				</view>
-				<text class="ai-dock-foot__note">{{ quotaFootnote }}</text>
 			</view>
+
+			<!-- 一体化圆润输入盒 -->
+			<view class="ai-composer" :class="{ 'ai-composer--busy': streaming }">
+				<textarea
+					v-model="inputText"
+					class="ai-textarea"
+					:placeholder="quotedContext ? '输入你的追问或对方回复…' : '粘贴 TA 发来的话，帮你读懂潜台词…'"
+					placeholder-class="ai-placeholder"
+					maxlength="500"
+					:auto-height="true"
+					:fixed="true"
+					:cursor-spacing="20"
+				/>
+				<view
+					class="ai-send-btn"
+					:class="{ 'ai-send-btn--disabled': !canSend }"
+					@tap="handleSend"
+				>
+					<text class="ai-send-btn__txt">{{ streaming ? '生成中' : '分析' }}</text>
+				</view>
+			</view>
+
+			<text class="ai-dock-note">{{ quotaFootnote }}</text>
 		</view>
 	</view>
 </template>
@@ -514,6 +568,9 @@
 			}
 		},
 		computed: {
+			assistantIcon() {
+				return `/pages/assistant/static/ai-companion/${this.themeKey}.png`
+			},
 			canSend() {
 				return !this.streaming && String(this.inputText || '').trim().length >= 2
 			},
@@ -525,6 +582,12 @@
 					return `已选场景：${picked.join(' · ')}`
 				}
 				return '关系阶段 / 希望效果（可选，默认智能识别）'
+			},
+			selectorChipText() {
+				const picked = []
+				if (this.selectedStage) picked.push(this.selectedStage)
+				if (this.selectedGoal) picked.push(this.selectedGoal)
+				return picked.length ? picked.join(' · ') : '场景偏好'
 			},
 			showAdRewardEntry() {
 				if (this.featureDisabled || !this.quota.adRewardEnabled) {
@@ -1134,19 +1197,26 @@
 	}
 
 	.ai-nav-btn {
-		height: 48rpx;
-		padding: 0 20rpx;
+		height: 50rpx;
+		padding: 0 22rpx;
 		border-radius: 999rpx;
 		border: 1rpx solid var(--noir-border-gold);
 		background: var(--noir-glass-2);
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
+		transition: opacity 0.16s ease, transform 0.16s ease;
+	}
+
+	.ai-nav-btn:active {
+		opacity: 0.78;
+		transform: scale(0.97);
 	}
 
 	.ai-nav-btn__txt {
-		font-size: 21rpx;
+		font-size: 22rpx;
 		line-height: 1;
+		font-weight: 500;
 		color: var(--noir-gold);
 	}
 
@@ -1154,12 +1224,27 @@
 		padding-top: 12rpx;
 	}
 
+	.ai-loading-state {
+		margin-top: 140rpx;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 18rpx;
+	}
+
+	.ai-loading-state__txt {
+		font-size: 24rpx;
+		color: var(--noir-text-muted);
+	}
+
 	.ai-disabled {
 		margin-top: 120rpx;
-		padding: 44rpx 32rpx;
+		padding: 48rpx 34rpx;
 		border-radius: 28rpx;
 		border: 1rpx solid var(--noir-border);
 		background: var(--noir-sheet-hi);
+		box-shadow: 0 10rpx 28rpx rgba(var(--noir-shadow-rgb), 0.07);
 		text-align: center;
 	}
 
@@ -1173,100 +1258,169 @@
 	.ai-disabled__desc {
 		display: block;
 		margin-top: 12rpx;
-		font-size: 23rpx;
+		font-size: 24rpx;
+		line-height: 1.6;
 		color: var(--noir-text-sub);
 	}
 
-	.ai-welcome {
-		padding-top: 18rpx;
+		.ai-welcome {
+		padding-top: 8rpx;
 	}
 
 	.ai-welcome__head {
-		padding: 28rpx;
+		padding: 24rpx;
+		border-radius: 26rpx;
+		border: 1rpx solid rgba(var(--noir-primary-rgb), 0.16);
+		background: linear-gradient(135deg, var(--noir-sheet-hi) 0%, rgba(var(--noir-primary-rgb), 0.08) 100%);
+		box-shadow: 0 8rpx 22rpx rgba(var(--noir-shadow-rgb), 0.045);
+	}
+
+	.ai-welcome__hero {
+		display: flex;
+		align-items: center;
+		gap: 18rpx;
+	}
+
+	.ai-welcome__ic {
+		width: 112rpx;
+		height: 112rpx;
 		border-radius: 28rpx;
-		border: 1rpx solid var(--noir-border-gold);
-		background: var(--noir-sheet-hi);
+		border: 1rpx solid rgba(var(--noir-primary-rgb), 0.16);
+		background: rgba(var(--noir-primary-rgb), 0.08);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		flex-shrink: 0;
+		overflow: hidden;
+	}
+
+	.ai-welcome__icon {
+		display: block;
+		width: 104rpx;
+		height: 104rpx;
+	}
+
+	.ai-welcome__copy {
+		flex: 1;
+		min-width: 0;
 	}
 
 	.ai-welcome__kicker {
 		display: block;
 		font-family: "SF Mono", "Consolas", monospace;
 		font-size: 18rpx;
-		letter-spacing: 3rpx;
-		color: var(--noir-gold);
+		letter-spacing: 2rpx;
+		color: var(--noir-primary);
 	}
 
 	.ai-welcome__title {
 		display: block;
-		margin-top: 12rpx;
-		font-family: "Songti SC", "SimSun", Georgia, serif;
-		font-size: 36rpx;
-		font-weight: 600;
-		line-height: 1.38;
+		margin-top: 7rpx;
+		font-size: 34rpx;
+		font-weight: 650;
+		line-height: 1.25;
 		color: var(--noir-text-strong);
 	}
 
 	.ai-welcome__desc {
 		display: block;
-		margin-top: 12rpx;
-		font-size: 23rpx;
-		line-height: 1.65;
+		margin-top: 6rpx;
+		font-size: 21rpx;
+		line-height: 1.4;
 		color: var(--noir-text-sub);
 	}
 
+	.ai-welcome__summary {
+		margin-top: 18rpx;
+		padding-top: 14rpx;
+		border-top: 1rpx solid rgba(var(--noir-primary-rgb), 0.12);
+	}
+
+	.ai-welcome__summary-txt {
+		font-size: 20rpx;
+		line-height: 1.3;
+		color: var(--noir-text-muted);
+	}
+
 	.ai-presets {
-		margin-top: 26rpx;
+		margin-top: 24rpx;
 		display: flex;
 		flex-direction: column;
-		gap: 14rpx;
+		gap: 10rpx;
+	}
+
+	.ai-presets__head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: 0 4rpx;
+		margin-bottom: 2rpx;
 	}
 
 	.ai-presets__label {
-		font-size: 21rpx;
+		font-size: 24rpx;
+		font-weight: 600;
+		color: var(--noir-text-strong);
+	}
+
+	.ai-presets__hint {
+		font-size: 19rpx;
 		color: var(--noir-text-muted);
-		padding-left: 6rpx;
 	}
 
 	.ai-preset-card {
-		padding: 22rpx 24rpx;
-		border-radius: 24rpx;
-		border: 1rpx solid var(--noir-border);
+		min-height: 88rpx;
+		padding: 14rpx 18rpx;
+		border-radius: 20rpx;
+		border: 1rpx solid rgba(var(--noir-text-rgb), 0.075);
 		background: var(--noir-sheet-hi);
+		display: flex;
+		align-items: center;
+		gap: 14rpx;
+		box-sizing: border-box;
+		transition: opacity 0.16s ease, transform 0.16s ease;
 	}
 
 	.ai-preset-card:active {
 		opacity: 0.82;
+		transform: scale(0.99);
+	}
+
+	.ai-preset-card__body {
+		flex: 1;
+		min-width: 0;
 	}
 
 	.ai-preset-card__quote {
 		display: block;
-		font-size: 26rpx;
+		font-size: 23rpx;
 		font-weight: 500;
+		line-height: 1.35;
 		color: var(--noir-text-strong);
 	}
 
 	.ai-preset-card__meta {
-		margin-top: 10rpx;
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-	}
-
-	.ai-preset-card__tag {
-		font-size: 20rpx;
+		display: block;
+		margin-top: 5rpx;
+		font-size: 19rpx;
+		line-height: 1.2;
 		color: var(--noir-text-muted);
 	}
 
 	.ai-preset-card__go {
-		font-size: 21rpx;
-		font-weight: 500;
-		color: var(--noir-coral);
+		width: 42rpx;
+		height: 42rpx;
+		border-radius: 14rpx;
+		background: rgba(var(--noir-primary-rgb), 0.09);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		flex-shrink: 0;
 	}
-
-	.ai-stream {
+.ai-stream {
 		display: flex;
 		flex-direction: column;
-		gap: 22rpx;
+		gap: 24rpx;
 		padding-top: 12rpx;
 	}
 
@@ -1278,9 +1432,9 @@
 	.ai-user-card {
 		max-width: 86%;
 		padding: 20rpx 24rpx;
-		border-radius: 24rpx 24rpx 8rpx 24rpx;
-		border: 1rpx solid var(--noir-border-coral);
-		background: rgba(var(--noir-coral-rgb), 0.12);
+		border-radius: 26rpx 26rpx 8rpx 26rpx;
+		border: 1rpx solid rgba(var(--noir-primary-rgb), 0.16);
+		background: rgba(var(--noir-primary-rgb), 0.075);
 	}
 
 	.ai-user-card__top {
@@ -1294,7 +1448,14 @@
 	.ai-user-card__tags {
 		display: flex;
 		align-items: center;
+		flex-wrap: wrap;
 		gap: 8rpx;
+	}
+
+	.ai-user-card__body {
+		display: flex;
+		align-items: flex-start;
+		gap: 10rpx;
 	}
 
 	.ai-user-quote {
@@ -1307,7 +1468,7 @@
 
 	.ai-user-quote__lbl {
 		display: block;
-		font-size: 18rpx;
+		font-size: 19rpx;
 		font-weight: 600;
 		color: var(--noir-gold);
 		margin-bottom: 4rpx;
@@ -1318,19 +1479,25 @@
 		-webkit-line-clamp: 2;
 		-webkit-box-orient: vertical;
 		overflow: hidden;
-		font-size: 20rpx;
-		line-height: 1.45;
+		font-size: 21rpx;
+		line-height: 1.48;
 		color: var(--noir-text-sub);
 	}
 
 	.ai-more-btn {
-		width: 44rpx;
-		height: 44rpx;
+		width: 46rpx;
+		height: 46rpx;
 		border-radius: 50%;
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
 		flex-shrink: 0;
+		transition: background 0.16s ease;
+	}
+
+	.ai-more-btn--inline {
+		margin-top: -2rpx;
+		margin-right: -8rpx;
 	}
 
 	.ai-more-btn:active {
@@ -1347,18 +1514,50 @@
 	.ai-card-bar__l {
 		display: flex;
 		align-items: center;
-		gap: 10rpx;
+		gap: 12rpx;
 		min-width: 0;
 	}
 
+	.ai-agent-badge {
+		width: 44rpx;
+		height: 44rpx;
+		border-radius: 14rpx;
+		border: 1rpx solid rgba(var(--noir-primary-rgb), 0.18);
+		background: rgba(var(--noir-primary-rgb), 0.08);
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		flex-shrink: 0;
+	}
+
+	.ai-agent-badge__img {
+		width: 40rpx;
+		height: 40rpx;
+		display: block;
+	}
+
 	.ai-card-bar__title {
-		font-size: 21rpx;
+		font-size: 23rpx;
 		font-weight: 600;
-		color: var(--noir-text-muted);
+		color: var(--noir-text-sub);
+	}
+
+	.ai-live-status {
+		display: inline-flex;
+		align-items: center;
+		gap: 10rpx;
+	}
+
+	.ai-live-dot-pulse {
+		width: 12rpx;
+		height: 12rpx;
+		border-radius: 50%;
+		background: var(--noir-coral);
+		animation: ai-pulse 1.3s ease-in-out infinite;
 	}
 
 	.ai-think-box {
-		padding: 14rpx 18rpx;
+		padding: 16rpx 18rpx;
 		border-radius: 18rpx;
 		border: 1rpx solid var(--noir-border);
 		background: var(--noir-surface-2);
@@ -1382,16 +1581,17 @@
 		height: 12rpx;
 		border-radius: 50%;
 		background: var(--noir-gold);
-		opacity: 0.7;
+		opacity: 0.72;
 	}
 
 	.ai-think-dot--live {
 		background: var(--noir-coral);
 		opacity: 1;
+		animation: ai-pulse 1.3s ease-in-out infinite;
 	}
 
 	.ai-think-head__txt {
-		font-size: 21rpx;
+		font-size: 22rpx;
 		font-weight: 600;
 		color: var(--noir-text-sub);
 	}
@@ -1404,8 +1604,8 @@
 
 	.ai-think-body__txt {
 		display: block;
-		font-size: 21rpx;
-		line-height: 1.6;
+		font-size: 22rpx;
+		line-height: 1.62;
 		color: var(--noir-text-muted);
 		white-space: pre-wrap;
 	}
@@ -1417,54 +1617,53 @@
 	}
 
 	.ai-think-step {
-		font-size: 21rpx;
-		line-height: 1.5;
+		font-size: 22rpx;
+		line-height: 1.55;
 		color: var(--noir-text-muted);
 	}
 
 	.ai-mini-tag {
-		font-size: 18rpx;
+		font-size: 19rpx;
 		line-height: 1;
-		padding: 6rpx 12rpx;
+		padding: 6rpx 14rpx;
 		border-radius: 999rpx;
+		border: 1rpx solid rgba(var(--noir-coral-rgb), 0.24);
 		background: var(--noir-sheet-hi);
 		color: var(--noir-coral);
 	}
 
+	.ai-mini-tag--gold {
+		border-color: rgba(var(--noir-gold-rgb), 0.28);
+		color: var(--noir-gold);
+	}
+
 	.ai-user-card__txt {
+		flex: 1;
+		min-width: 0;
 		display: block;
-		font-size: 26rpx;
-		line-height: 1.55;
+		font-size: 28rpx;
+		line-height: 1.58;
 		color: var(--noir-text-strong);
+		word-break: break-word;
 	}
 
 	.ai-user-card__bg {
 		display: block;
-		margin-top: 8rpx;
-		font-size: 20rpx;
+		margin-top: 10rpx;
+		font-size: 21rpx;
+		line-height: 1.5;
 		color: var(--noir-text-sub);
 	}
 
 	.ai-reply-card {
 		padding: 24rpx;
-		border-radius: 26rpx 26rpx 26rpx 8rpx;
+		border-radius: 24rpx 24rpx 24rpx 8rpx;
 		border: 1rpx solid var(--noir-border);
 		background: var(--noir-sheet-hi);
+		box-shadow: 0 8rpx 22rpx rgba(var(--noir-shadow-rgb), 0.045);
 		display: flex;
 		flex-direction: column;
-		gap: 18rpx;
-	}
-
-	.ai-thinking__txt {
-		font-size: 23rpx;
-		color: var(--noir-text-muted);
-	}
-
-	.ai-mood-row {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 12rpx;
+		gap: 20rpx;
 	}
 
 	.ai-mood-badge {
@@ -1472,72 +1671,143 @@
 		border-radius: 999rpx;
 		border: 1rpx solid var(--noir-border-gold);
 		background: rgba(var(--noir-gold-rgb), 0.14);
-		font-size: 21rpx;
+		font-size: 22rpx;
 		font-weight: 600;
 		line-height: 1;
 		color: var(--noir-gold);
 	}
 
 	.ai-live-dot {
-		font-size: 20rpx;
+		font-size: 22rpx;
+		font-weight: 500;
 		color: var(--noir-coral);
 	}
 
 	.ai-sec {
 		display: flex;
 		flex-direction: column;
+		gap: 12rpx;
+	}
+
+	.ai-sec__head {
+		display: flex;
+		align-items: center;
 		gap: 10rpx;
 	}
 
+	.ai-sec__dot {
+		width: 10rpx;
+		height: 10rpx;
+		border-radius: 50%;
+		background: var(--noir-gold);
+		flex-shrink: 0;
+	}
+
+	.ai-sec__dot--coral {
+		background: var(--noir-coral);
+	}
+
 	.ai-sec__lbl {
-		font-size: 20rpx;
+		font-size: 22rpx;
 		font-weight: 600;
-		letter-spacing: 1rpx;
+		letter-spacing: 0.5rpx;
+		color: var(--noir-text-sub);
+	}
+
+	.ai-sec__sub {
+		margin-left: auto;
+		font-size: 20rpx;
 		color: var(--noir-text-muted);
 	}
 
 	.ai-sec__txt {
-		font-size: 25rpx;
-		line-height: 1.65;
+		font-size: 27rpx;
+		line-height: 1.68;
 		color: var(--noir-text);
 	}
 
 	.ai-reply-list {
 		display: flex;
 		flex-direction: column;
-		gap: 12rpx;
+		gap: 14rpx;
 	}
 
 	.ai-reply-opt {
 		padding: 18rpx 20rpx;
-		border-radius: 20rpx;
+		border-radius: 18rpx;
 		border: 1rpx solid var(--noir-border);
-		background: var(--noir-surface-2);
+		border-left: 4rpx solid var(--noir-primary);
+		background: rgba(var(--noir-primary-rgb), 0.035);
+	}
+
+	.ai-reply-opt--0 {
+		border-left-color: var(--noir-coral);
+	}
+
+	.ai-reply-opt--1 {
+		border-left-color: var(--noir-gold);
+	}
+
+	.ai-reply-opt--2 {
+		border-left-color: var(--noir-green);
 	}
 
 	.ai-reply-opt__head {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		margin-bottom: 10rpx;
+		gap: 12rpx;
+		margin-bottom: 12rpx;
+	}
+
+	.ai-reply-opt__style-pill {
+		height: 38rpx;
+		padding: 0 14rpx;
+		border-radius: 999rpx;
+		border: 1rpx solid rgba(var(--noir-coral-rgb), 0.28);
+		background: rgba(var(--noir-coral-rgb), 0.10);
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
 	}
 
 	.ai-reply-opt__style {
 		font-size: 21rpx;
 		font-weight: 600;
+		line-height: 1;
 		color: var(--noir-coral);
 	}
 
+	.ai-reply-opt--1 .ai-reply-opt__style-pill {
+		border-color: rgba(var(--noir-gold-rgb), 0.30);
+		background: rgba(var(--noir-gold-rgb), 0.12);
+	}
+
+	.ai-reply-opt--1 .ai-reply-opt__style {
+		color: var(--noir-gold);
+	}
+
+	.ai-reply-opt--2 .ai-reply-opt__style-pill {
+		border-color: rgba(var(--noir-green-rgb), 0.30);
+		background: rgba(var(--noir-green-rgb), 0.12);
+	}
+
+	.ai-reply-opt--2 .ai-reply-opt__style {
+		color: var(--noir-green);
+	}
+
 	.ai-copy-btn {
-		width: 48rpx;
-		height: 48rpx;
-		border-radius: 14rpx;
+		height: 46rpx;
+		padding: 0 16rpx;
+		border-radius: 999rpx;
 		border: 1rpx solid var(--noir-border-gold);
 		background: var(--noir-sheet-hi);
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
+		gap: 8rpx;
 		box-sizing: border-box;
+		transition: opacity 0.16s ease, transform 0.16s ease;
 	}
 
 	.ai-copy-btn--done {
@@ -1546,21 +1816,33 @@
 	}
 
 	.ai-copy-btn:active {
-		opacity: 0.72;
+		opacity: 0.78;
+		transform: scale(0.96);
+	}
+
+	.ai-copy-btn__txt {
+		font-size: 20rpx;
+		font-weight: 500;
+		line-height: 1;
+		color: var(--noir-gold);
+	}
+
+	.ai-copy-btn__txt--done {
+		color: var(--noir-green);
 	}
 
 	.ai-ic-copy {
 		position: relative;
-		width: 24rpx;
-		height: 24rpx;
+		width: 22rpx;
+		height: 22rpx;
 	}
 
 	.ai-ic-copy__back {
 		position: absolute;
 		top: 0;
 		right: 0;
-		width: 15rpx;
-		height: 17rpx;
+		width: 14rpx;
+		height: 16rpx;
 		border-radius: 3rpx;
 		border: 2rpx solid var(--noir-gold);
 		box-sizing: border-box;
@@ -1571,8 +1853,8 @@
 		position: absolute;
 		left: 0;
 		bottom: 0;
-		width: 15rpx;
-		height: 17rpx;
+		width: 14rpx;
+		height: 16rpx;
 		border-radius: 3rpx;
 		border: 2rpx solid var(--noir-gold);
 		background: var(--noir-sheet-hi);
@@ -1581,15 +1863,16 @@
 
 	.ai-reply-opt__txt {
 		display: block;
-		font-size: 25rpx;
-		line-height: 1.6;
+		font-size: 27rpx;
+		line-height: 1.65;
 		color: var(--noir-text-strong);
 	}
 
 	.ai-tip-box {
-		padding: 16rpx 18rpx;
+		padding: 18rpx 20rpx;
 		border-radius: 18rpx;
 		border: 1rpx solid var(--noir-border-gold);
+		border-left: 6rpx solid var(--noir-gold);
 		background: rgba(var(--noir-gold-rgb), 0.08);
 		display: flex;
 		flex-direction: column;
@@ -1597,14 +1880,14 @@
 	}
 
 	.ai-tip-box__lbl {
-		font-size: 19rpx;
+		font-size: 20rpx;
 		font-weight: 600;
 		color: var(--noir-gold);
 	}
 
 	.ai-tip-box__txt {
-		font-size: 22rpx;
-		line-height: 1.55;
+		font-size: 24rpx;
+		line-height: 1.6;
 		color: var(--noir-text-sub);
 	}
 
@@ -1619,23 +1902,23 @@
 		padding: 6rpx 14rpx;
 		border-radius: 999rpx;
 		background: var(--noir-surface-2);
-		font-size: 19rpx;
+		font-size: 20rpx;
 		color: var(--noir-text-muted);
 	}
 
 	.ai-refuse__txt {
-		font-size: 24rpx;
-		line-height: 1.6;
+		font-size: 25rpx;
+		line-height: 1.62;
 		color: var(--noir-text-sub);
 	}
 
 	.ai-err__txt {
-		font-size: 24rpx;
+		font-size: 25rpx;
 		color: var(--noir-coral);
 	}
 
 	.ai-card-foot {
-		margin-top: 6rpx;
+		margin-top: 4rpx;
 		padding-top: 16rpx;
 		border-top: 1rpx solid var(--noir-border);
 		display: flex;
@@ -1647,19 +1930,20 @@
 	.ai-card-foot__l {
 		display: flex;
 		align-items: center;
-		gap: 14rpx;
+		gap: 10rpx;
 	}
 
 	.ai-act-ic {
-		width: 60rpx;
-		height: 54rpx;
+		width: 56rpx;
+		height: 52rpx;
 		border-radius: 16rpx;
-		border: 1rpx solid rgba(var(--noir-gold-rgb), 0.24);
-		background: rgba(var(--noir-gold-rgb), 0.1);
+		border: 1rpx solid transparent;
+		background: var(--noir-glass-2);
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
 		box-sizing: border-box;
+		transition: opacity 0.16s ease, transform 0.16s ease;
 	}
 
 	.ai-act-ic--on {
@@ -1668,7 +1952,7 @@
 	}
 
 	.ai-act-ic--done {
-		border-color: rgba(var(--noir-green-rgb), 0.55);
+		border-color: rgba(var(--noir-green-rgb), 0.50);
 		background: rgba(var(--noir-green-rgb), 0.14);
 	}
 
@@ -1678,67 +1962,104 @@
 
 	.ai-act-ic:active {
 		opacity: 0.72;
+		transform: scale(0.95);
+	}
+
+	.ai-regen-btn {
+		height: 50rpx;
+		padding: 0 18rpx;
+		border-radius: 999rpx;
+		border: 1rpx solid var(--noir-border-gold);
+		background: rgba(var(--noir-gold-rgb), 0.10);
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 8rpx;
+		box-sizing: border-box;
+		transition: opacity 0.16s ease, transform 0.16s ease;
+	}
+
+	.ai-regen-btn--disabled {
+		opacity: 0.42;
+	}
+
+	.ai-regen-btn:active {
+		opacity: 0.76;
+		transform: scale(0.96);
+	}
+
+	.ai-regen-btn__txt {
+		font-size: 21rpx;
+		font-weight: 500;
+		line-height: 1;
+		color: var(--noir-gold);
 	}
 
 	.ai-followups {
-		margin-top: 14rpx;
+		margin-top: 16rpx;
 		display: flex;
 		flex-direction: column;
 		gap: 10rpx;
 	}
 
 	.ai-followups__lbl {
-		font-size: 20rpx;
+		font-size: 21rpx;
+		font-weight: 500;
 		color: var(--noir-text-muted);
 		padding-left: 8rpx;
 	}
 
 	.ai-followup-chip {
-		padding: 16rpx 20rpx;
-		border-radius: 20rpx;
+		padding: 18rpx 22rpx;
+		border-radius: 22rpx;
 		border: 1rpx solid var(--noir-border);
 		background: var(--noir-sheet-hi);
+		box-shadow: 0 6rpx 16rpx rgba(var(--noir-shadow-rgb), 0.04);
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		gap: 12rpx;
 		box-sizing: border-box;
+		transition: opacity 0.16s ease, transform 0.16s ease;
 	}
 
 	.ai-followup-chip:active {
-		opacity: 0.78;
+		opacity: 0.82;
+		transform: scale(0.985);
 	}
 
 	.ai-followup-chip__txt {
 		flex: 1;
 		min-width: 0;
-		font-size: 23rpx;
-		line-height: 1.45;
+		font-size: 24rpx;
+		line-height: 1.5;
 		color: var(--noir-text-strong);
 	}
 
 	.ai-bottom-spacer {
-		height: calc(300rpx + env(safe-area-inset-bottom));
+		height: calc(270rpx + env(safe-area-inset-bottom));
 	}
 
 	.ai-scroll-bottom {
 		position: fixed;
 		right: 28rpx;
-		bottom: calc(256rpx + env(safe-area-inset-bottom));
+		bottom: calc(230rpx + env(safe-area-inset-bottom));
 		z-index: 38;
 		width: 72rpx;
 		height: 72rpx;
 		border-radius: 50%;
 		border: 1rpx solid var(--noir-border-gold);
 		background: var(--noir-sheet-hi);
-		box-shadow: var(--noir-shadow);
+		box-shadow: 0 10rpx 24rpx rgba(var(--noir-shadow-rgb), 0.16);
 		display: flex;
 		align-items: center;
 		justify-content: center;
+		transition: opacity 0.16s ease, transform 0.16s ease;
 	}
 
 	.ai-scroll-bottom:active {
-		opacity: 0.78;
+		opacity: 0.82;
+		transform: scale(0.94);
 	}
 
 	.ai-dock {
@@ -1747,19 +2068,22 @@
 		right: 0;
 		bottom: 0;
 		z-index: 40;
-		padding: 14rpx 24rpx calc(18rpx + env(safe-area-inset-bottom));
+		padding: 14rpx 24rpx calc(16rpx + env(safe-area-inset-bottom));
 		border-top: 1rpx solid var(--noir-border);
-		background: var(--noir-bg);
-		box-shadow: var(--noir-shadow);
+		background: rgba(var(--noir-bg-rgb), 0.94);
+		backdrop-filter: blur(20rpx);
+		-webkit-backdrop-filter: blur(20rpx);
+		box-shadow: 0 -10rpx 30rpx rgba(var(--noir-shadow-rgb), 0.08);
 		box-sizing: border-box;
 	}
 
 	.ai-selector-panel {
 		margin-bottom: 12rpx;
-		padding: 18rpx 20rpx;
-		border-radius: 20rpx;
+		padding: 20rpx 22rpx;
+		border-radius: 22rpx;
 		border: 1rpx solid var(--noir-border-gold);
 		background: var(--noir-sheet-hi);
+		box-shadow: 0 10rpx 28rpx rgba(var(--noir-shadow-rgb), 0.10);
 		display: flex;
 		flex-direction: column;
 		gap: 16rpx;
@@ -1774,12 +2098,13 @@
 	}
 
 	.ai-selector-panel__title {
-		font-size: 20rpx;
+		font-size: 21rpx;
 		color: var(--noir-text-muted);
 	}
 
 	.ai-selector-panel__reset {
-		font-size: 20rpx;
+		font-size: 21rpx;
+		font-weight: 500;
 		color: var(--noir-coral);
 	}
 
@@ -1790,7 +2115,7 @@
 	}
 
 	.ai-selector-group__lbl {
-		font-size: 20rpx;
+		font-size: 21rpx;
 		font-weight: 600;
 		color: var(--noir-text-sub);
 	}
@@ -1801,56 +2126,9 @@
 		gap: 10rpx;
 	}
 
-	.ai-selector-bar {
-		height: 52rpx;
-		margin-bottom: 12rpx;
-		padding: 0 16rpx 0 18rpx;
-		border-radius: 16rpx;
-		border: 1rpx solid var(--noir-border);
-		background: var(--noir-sheet-hi);
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 12rpx;
-		box-sizing: border-box;
-	}
-
-	.ai-selector-bar__l {
-		flex: 1;
-		min-width: 0;
-	}
-
-	.ai-selector-bar__txt {
-		display: block;
-		font-size: 21rpx;
-		line-height: 1.3;
-		color: var(--noir-text-muted);
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-
-	.ai-selector-bar__txt--active {
-		color: var(--noir-gold);
-		font-weight: 500;
-	}
-
-	.ai-selector-bar__r {
-		display: inline-flex;
-		align-items: center;
-		gap: 6rpx;
-		flex-shrink: 0;
-	}
-
-	.ai-selector-bar__act {
-		font-size: 20rpx;
-		line-height: 1;
-		color: var(--noir-gold);
-	}
-
 	.ai-pill {
-		height: 44rpx;
-		padding: 0 18rpx;
+		height: 48rpx;
+		padding: 0 20rpx;
 		border-radius: 999rpx;
 		border: 1rpx solid var(--noir-border);
 		background: var(--noir-surface-2);
@@ -1859,6 +2137,11 @@
 		justify-content: center;
 		flex-shrink: 0;
 		box-sizing: border-box;
+		transition: opacity 0.16s ease, transform 0.16s ease;
+	}
+
+	.ai-pill:active {
+		transform: scale(0.96);
 	}
 
 	.ai-pill--on {
@@ -1872,7 +2155,7 @@
 	}
 
 	.ai-pill__txt {
-		font-size: 20rpx;
+		font-size: 21rpx;
 		line-height: 1;
 		color: var(--noir-text-sub);
 		white-space: nowrap;
@@ -1886,14 +2169,6 @@
 	.ai-pill--coral .ai-pill__txt {
 		font-weight: 600;
 		color: var(--noir-coral);
-	}
-
-	.ai-pill-sep {
-		width: 2rpx;
-		height: 22rpx;
-		background: var(--noir-border);
-		margin: 0 4rpx;
-		flex-shrink: 0;
 	}
 
 	.ai-quote-bar {
@@ -1916,7 +2191,7 @@
 
 	.ai-quote-bar__lbl {
 		display: block;
-		font-size: 18rpx;
+		font-size: 19rpx;
 		font-weight: 600;
 		color: var(--noir-gold);
 	}
@@ -1924,7 +2199,7 @@
 	.ai-quote-bar__txt {
 		display: block;
 		margin-top: 2rpx;
-		font-size: 20rpx;
+		font-size: 21rpx;
 		color: var(--noir-text-sub);
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -1947,65 +2222,131 @@
 
 	.ai-bg-input {
 		width: 100%;
-		height: 60rpx;
-		padding: 0 20rpx;
-		border-radius: 16rpx;
+		height: 64rpx;
+		padding: 0 22rpx;
+		border-radius: 18rpx;
 		border: 1rpx solid var(--noir-border);
 		background: var(--noir-sheet-hi);
-		font-size: 22rpx;
+		font-size: 23rpx;
 		color: var(--noir-text-strong);
 		box-sizing: border-box;
+	}
+
+	.ai-toolbar {
+		margin-bottom: 10rpx;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12rpx;
+	}
+
+	.ai-toolbar__l {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		align-items: center;
+		gap: 10rpx;
+	}
+
+	.ai-toolbar__r {
+		display: flex;
+		align-items: center;
+		flex-shrink: 0;
+	}
+
+	.ai-tool-chip {
+		height: 46rpx;
+		padding: 0 16rpx;
+		border-radius: 999rpx;
+		border: 1rpx solid var(--noir-border);
+		background: var(--noir-sheet-hi);
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 6rpx;
+		max-width: 360rpx;
+		box-sizing: border-box;
+		transition: opacity 0.16s ease, transform 0.16s ease;
+	}
+
+	.ai-tool-chip:active {
+		opacity: 0.78;
+		transform: scale(0.97);
+	}
+
+	.ai-tool-chip--active {
+		border-color: var(--noir-border-gold);
+		background: rgba(var(--noir-gold-rgb), 0.14);
+	}
+
+	.ai-tool-chip__txt {
+		font-size: 21rpx;
+		line-height: 1;
+		color: var(--noir-text-sub);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.ai-tool-chip--active .ai-tool-chip__txt {
+		font-weight: 500;
+		color: var(--noir-gold);
 	}
 
 	.ai-placeholder {
 		color: var(--noir-text-muted);
 	}
 
-	.ai-input-row {
-		display: flex;
-		align-items: flex-end;
-		gap: 14rpx;
-	}
-
-	.ai-input-box {
-		flex: 1;
-		min-width: 0;
-		min-height: 76rpx;
-		padding: 16rpx 22rpx;
-		border-radius: 22rpx;
+	.ai-composer {
+		padding: 10rpx 10rpx 10rpx 22rpx;
+		border-radius: 26rpx;
 		border: 1rpx solid var(--noir-border-gold);
 		background: var(--noir-sheet-hi);
+		box-shadow: 0 6rpx 18rpx rgba(var(--noir-shadow-rgb), 0.06);
 		display: flex;
-		align-items: center;
+		align-items: flex-end;
+		gap: 12rpx;
 		box-sizing: border-box;
 	}
 
+	.ai-composer--busy {
+		border-color: var(--noir-border-coral);
+	}
+
 	.ai-textarea {
-		width: 100%;
-		min-height: 40rpx;
-		max-height: 160rpx;
-		padding: 0;
+		flex: 1;
+		min-width: 0;
+		min-height: 44rpx;
+		max-height: 168rpx;
+		padding: 10rpx 0;
 		border: none;
 		background: transparent;
-		font-size: 25rpx;
-		line-height: 1.45;
+		font-size: 27rpx;
+		line-height: 1.48;
 		color: var(--noir-text-strong);
 		box-sizing: border-box;
 	}
 
 	.ai-send-btn {
-		height: 76rpx;
+		height: 64rpx;
 		padding: 0 28rpx;
-		border-radius: 22rpx;
+		border-radius: 20rpx;
 		background: var(--noir-btn-gradient);
+		box-shadow: 0 6rpx 16rpx rgba(var(--noir-coral-rgb), 0.24);
 		display: flex;
 		align-items: center;
 		justify-content: center;
 		flex-shrink: 0;
+		transition: opacity 0.16s ease, transform 0.16s ease;
+	}
+
+	.ai-send-btn:active {
+		transform: scale(0.96);
 	}
 
 	.ai-send-btn--disabled {
-		opacity: 0.45;
+		opacity: 0.42;
+		box-shadow: none;
 	}
 
 	.ai-send-btn__txt {
@@ -2015,29 +2356,9 @@
 		white-space: nowrap;
 	}
 
-	.ai-dock-foot {
-		margin-top: 10rpx;
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 12rpx;
-	}
-
-	.ai-dock-foot__l {
-		display: flex;
-		align-items: center;
-		gap: 14rpx;
-		flex-shrink: 0;
-	}
-
-	.ai-dock-foot__link {
-		font-size: 20rpx;
-		color: var(--noir-gold);
-	}
-
 	.ai-ad-btn {
-		height: 36rpx;
-		padding: 0 14rpx;
+		height: 44rpx;
+		padding: 0 16rpx;
 		border-radius: 999rpx;
 		border: 1rpx solid var(--noir-border-coral);
 		background: rgba(var(--noir-coral-rgb), 0.12);
@@ -2056,16 +2377,30 @@
 	}
 
 	.ai-ad-btn__txt {
-		font-size: 19rpx;
+		font-size: 20rpx;
 		line-height: 1;
 		font-weight: 600;
 		color: var(--noir-coral);
 		white-space: nowrap;
 	}
 
-	.ai-dock-foot__note {
+	.ai-dock-note {
+		display: block;
+		margin-top: 8rpx;
 		font-size: 19rpx;
+		line-height: 1.2;
 		color: var(--noir-text-muted);
-		text-align: right;
+		text-align: center;
+	}
+
+	@keyframes ai-pulse {
+		0%, 100% {
+			opacity: 1;
+			transform: scale(1);
+		}
+		50% {
+			opacity: 0.42;
+			transform: scale(0.84);
+		}
 	}
 </style>

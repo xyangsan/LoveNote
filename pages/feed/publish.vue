@@ -72,7 +72,9 @@
 					:compressed="true"
 					:enable-compression="true"
 					:compress-over-size="uploaderCompressOverSize"
+					:video-compress-over-size="3 * 1024 * 1024"
 					:image-compress-quality="uploaderImageCompressQuality"
+					:max-image-edge="1440"
 					:enable-thumbnail="true"
 					:thumbnail-options="uploaderThumbnailOptions"
 					:save-path="uploaderSavePath"
@@ -187,17 +189,18 @@
 
 <script>
 	import { getDailyApi } from '../../common/api/daily.js'
-	import { uploadFileWithModule } from '../../common/utils/file-upload.js'
-	import glyph from '../../components/love-editor/glyph.json'
+	import { uploadFileWithModule, compressImageBeforeUpload } from '../../common/utils/file-upload.js'
+	import glyph from '@/common/constants/emoji-glyph.json'
 	import { requirePageLogin } from '@/common/auth-entry.js'
 	import { markPageRefresh } from '@/common/utils/page-refresh.js'
+	import { ensureEmojiFontLoaded } from '@/common/utils/font-loader.js'
 	import { useAppStateStore } from '@/store/app-state.js'
 	import LoveCoupleGuide from '@/components/love-couple-guide/love-couple-guide.vue'
 
-	const MAX_FILE_SIZE = 100 * 1024 * 1024
-	const DAILY_IMAGE_COMPRESS_OVER_SIZE = 1024 * 1024
-	const DAILY_IMAGE_COMPRESS_QUALITY = 86
-	const THUMBNAIL_IMAGE_QUALITY = 45
+	const MAX_FILE_SIZE = 50 * 1024 * 1024
+	const DAILY_IMAGE_COMPRESS_OVER_SIZE = 200 * 1024
+	const DAILY_IMAGE_COMPRESS_QUALITY = 75
+	const THUMBNAIL_IMAGE_QUALITY = 60
 	const FEED_REFRESH_KEY = 'feed'
 
 	export default {
@@ -273,6 +276,8 @@
 					return {
 						videoSavePath: 'daily/thumbnails/videos',
 						videoPrefix: 'poster',
+						width: 300,
+						height: 300,
 						image: false,
 						video: true,
 						imageQuality: THUMBNAIL_IMAGE_QUALITY
@@ -281,6 +286,8 @@
 				return {
 					imageSavePath: 'daily/thumbnails/images',
 					imagePrefix: 'thumb',
+					width: 300,
+					height: 300,
 					image: true,
 					video: false,
 					imageQuality: THUMBNAIL_IMAGE_QUALITY
@@ -320,6 +327,7 @@
 		},
 		onLoad(options = {}) {
 			if (!requirePageLogin()) return
+			ensureEmojiFontLoaded()
 			const type = String(options.type || '').trim()
 			this.mediaMode = type === 'video' ? 'video' : 'image'
 			this.loadCoupleState()
@@ -510,25 +518,17 @@
 					longitude: this.locationInfo.longitude === null ? null : Number(this.locationInfo.longitude)
 				}
 			},
-			compressImageForThumbnail(filePath = '') {
-				return new Promise((resolve) => {
-					const sourcePath = String(filePath || '').trim()
-					if (!sourcePath || typeof uni.compressImage !== 'function') {
-						resolve(sourcePath)
-						return
-					}
-					uni.compressImage({
-						src: sourcePath,
-						quality: THUMBNAIL_IMAGE_QUALITY,
-						success: (res) => {
-							const nextPath = String(res && (res.tempFilePath || res.filePath) || '').trim()
-							resolve(nextPath || sourcePath)
-						},
-						fail: () => {
-							resolve(sourcePath)
-						}
-					})
+			async compressImageForThumbnail(filePath = '') {
+				const sourcePath = String(filePath || '').trim()
+				if (!sourcePath) {
+					return ''
+				}
+				const result = await compressImageBeforeUpload(sourcePath, {
+					maxEdge: 600,
+					quality: THUMBNAIL_IMAGE_QUALITY,
+					overSize: 0
 				})
+				return (result && result.path) || sourcePath
 			},
 			async uploadThumbnailFile({ localPath = '', module = '', prefix = '' } = {}) {
 				const sourcePath = String(localPath || '').trim()

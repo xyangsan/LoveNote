@@ -98,7 +98,7 @@
 						<image
 							v-if="hasSeatPassed(leftSeatIndex)"
 							class="ll-side__pass"
-							src="/static/icons/game/pass.png"
+							src="/pages/game/static/pass.png"
 							mode="widthFix"
 						></image>
 						<ll-played
@@ -206,7 +206,7 @@
 						<image
 							v-if="hasSeatPassed(rightSeatIndex)"
 							class="ll-side__pass"
-							src="/static/icons/game/pass.png"
+							src="/pages/game/static/pass.png"
 							mode="widthFix"
 						></image>
 						<ll-played
@@ -396,10 +396,10 @@
 	import { navigateToTab } from '@/common/utils/tab-nav.js'
 	import LlResult from './components/ll-result.vue'
 	import { getGameApi, assertGameResult } from '@/common/api/game.js'
-	import { createRoomSync } from '@/common/game/room-sync.js'
+	import { createRoomSync } from '../utils/room-sync.js'
 	import { saveActiveRoom, clearActiveRoom, getActiveRoom, resolveUnfinishedRoom } from '@/common/game/active-room.js'
 	import { pickNewAutoActions } from '@/store/modules/game.js'
-	import { COMBO_TEXT_FALLBACK } from '@/common/game/cards.js'
+	import { COMBO_TEXT_FALLBACK } from '../utils/cards.js'
 	// 牌型分析 / 「能不能管上」判断：与云函数 lib/landlord-combo.js 同源复制，
 	// 只在本地算按钮状态（不发请求），保证与出牌校验完全同口径。
 	import { findHints } from './lib/landlord-combo.js'

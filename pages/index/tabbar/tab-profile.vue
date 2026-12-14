@@ -13,7 +13,7 @@
 			<!-- 用户信息头（04 设计稿：无设置齿轮，直接编辑资料） -->
 			<view class="tp-user" @tap="handleProfileTap">
 				<view class="tp-user__ava-wrap">
-					<image class="tp-user__ava" :src="displayAvatar" mode="aspectFill"></image>
+					<image class="tp-user__ava" :src="displayAvatar" mode="aspectFill" webp></image>
 					<view v-if="genderMeta" class="tp-gender" :class="genderMeta.className">
 						<text class="tp-gender__txt">{{ genderMeta.icon }}</text>
 					</view>
@@ -50,7 +50,7 @@
 					<text class="tp-stat__val">{{ formatStat(featureStats.dailyTotal) }}</text>
 					<text class="tp-stat__lbl">日常</text>
 				</view>
-				<view class="tp-stat tp-stat--sep" @tap="goGuarded('/pages/album/list')">
+				<view v-if="albumVisible" class="tp-stat tp-stat--sep" @tap="goGuarded('/pages/album/list')">
 					<text class="tp-stat__val">{{ formatStat(featureStats.albumTotal) }}</text>
 					<text class="tp-stat__lbl">照片</text>
 				</view>
@@ -73,7 +73,7 @@
 					<text class="tp-row__val">{{ formatStat(featureStats.anniversaryTotal) }} 个</text>
 					<text class="tp-row__chev">›</text>
 				</view>
-				<view class="tp-row" @tap="goGuarded('/pages/album/list')">
+				<view v-if="albumVisible" class="tp-row" @tap="goGuarded('/pages/album/list')">
 					<text class="tp-row__title">照片</text>
 					<text class="tp-row__val">{{ formatStat(featureStats.albumTotal) }} 项</text>
 					<text class="tp-row__chev">›</text>
@@ -136,6 +136,7 @@
 	import { APP_VERSION_TEXT } from '@/common/version.js'
 	import { getTheme } from '@/common/theme.js'
 	import { readAppSettingsCache } from '@/common/app-settings.js'
+	import { buildAvatarCdnUrl } from '@/common/utils/file-upload.js'
 
 	function formatNum(n) {
 		return String(Math.max(0, Math.floor(Number(n) || 0))).replace(/\B(?=(\d{3})+(?!\d))/g, ',')
@@ -176,6 +177,10 @@
 			feedVisible() {
 				return Boolean(this.settings && this.settings.feedVisible === true)
 			},
+			/** 相册展示是权限类开关（默认关），关掉后隐藏照片统计与入口 */
+			albumVisible() {
+				return Boolean(this.settings && this.settings.albumVisible === true)
+			},
 			/** 当前主题名（主题外观行右侧的值），themeKey 来自全局主题 mixin */
 			currentThemeName() {
 				return getTheme(this.themeKey).name
@@ -188,7 +193,8 @@
 				return this.isLoggedIn ? ((this.userInfo && this.userInfo.nickname) || '微信用户') : '未登录'
 			},
 			displayAvatar() {
-				return (this.userInfo && this.userInfo.avatarUrl) || '/static/user-empty.png' || DEFAULT_AVATAR
+				const raw = (this.userInfo && this.userInfo.avatarUrl) || '/static/user-empty.png' || DEFAULT_AVATAR
+				return buildAvatarCdnUrl(raw)
 			},
 			activeCouple() {
 				const center = this.appStateStore && this.appStateStore.coupleCenterData

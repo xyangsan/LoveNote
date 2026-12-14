@@ -46,14 +46,14 @@
 				>
 					<image
 						class="heart-card__glow"
-						src="/static/images/points/heart_glow.png"
+						src="/pages/profile/static/points/heart_glow.png"
 						mode="aspectFit"
 					></image>
 					<view class="heart-card__head">
 						<view class="heart-card__label">
 							<image
 								class="heart-card__label-heart"
-								src="/static/images/points/heart_white.png"
+								src="/pages/profile/static/points/heart_white.png"
 								mode="aspectFit"
 							></image>
 							<text class="heart-card__label-text">心动点</text>
@@ -148,6 +148,7 @@
 	import { useAppStateStore } from '../../store/app-state.js'
 	import { APP_VERSION_TEXT } from '../../common/version.js'
 	import { getTheme } from '../../common/theme.js'
+	import { readAppSettingsCache } from '../../common/app-settings.js'
 
 	const genderOptions = ['保密', '男', '女']
 	const PROFILE_DEFAULT_AVATAR = '/static/user-empty.png'
@@ -216,7 +217,8 @@
 				pointsLoaded: false,
 				pointsErrorNotified: false,
 				statsFetchedAt: 0,
-				featureStats: getDefaultFeatureStats()
+				featureStats: getDefaultFeatureStats(),
+				appSettings: readAppSettingsCache()
 			}
 		},
 		computed: {
@@ -418,6 +420,9 @@
 				
 				return `${Number(wishTotal || 0) + Number(planTotal || 0)}`
 			},
+			albumVisible() {
+				return Boolean(this.appSettings && this.appSettings.albumVisible === true)
+			},
 			coreCards() {
 				return [
 					{
@@ -442,7 +447,8 @@
 						desc: '保存你们的照片和回忆片段',
 						value: this.albumCardValue,
 						iconText: '册',
-						iconBg: 'linear-gradient(135deg, var(--avatar-24) 0%, var(--avatar-25) 100%)'
+						iconBg: 'linear-gradient(135deg, var(--avatar-24) 0%, var(--avatar-25) 100%)',
+						visible: this.albumVisible
 					},
 					{
 						key: 'plan',
@@ -452,7 +458,7 @@
 						iconText: '计',
 						iconBg: 'linear-gradient(135deg, var(--avatar-26) 0%, var(--avatar-27) 100%)'
 					}
-				]
+				].filter((item) => item.visible !== false)
 			},
 			supportCards() {
 				const cards = []
@@ -519,6 +525,7 @@
 			})
 		},
 		onShow() {
+			this.appSettings = readAppSettingsCache()
 			this.restoreLoginState()
 		},
 		onUnload() {

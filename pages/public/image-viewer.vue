@@ -17,8 +17,9 @@
 				<image
 					v-if="showThumbnailLayer(index)"
 					class="image-viewer__image"
-					:src="item.thumbnailUrl"
+					:src="getThumbDisplayUrl(item)"
 					mode="aspectFit"
+					webp
 					:show-menu-by-longpress="true"
 					@click="handleClose"
 				/>
@@ -26,8 +27,9 @@
 				<image
 					v-if="showOriginLayer(index)"
 					class="image-viewer__image image-viewer__image--origin"
-					:src="item.originalUrl"
+					:src="getOriginDisplayUrl(item)"
 					mode="aspectFit"
+					webp
 					:show-menu-by-longpress="true"
 					@load="handleOriginLoad(index)"
 					@error="handleOriginError(index)"
@@ -68,9 +70,7 @@
  *   4. 原图加载失败则停在缩略图上，不弹「查看原图」之类的按钮 —— 进来就是原图。
  */
 import { consumeImageViewerPayload } from '@/common/utils/image-viewer.js'
-
-// 预加载并发上限：当前这张 + 下一张
-const PRELOAD_INFLIGHT = 2
+import { buildThumbCdnUrl, buildDetailCdnUrl } from '@/common/utils/file-upload.js'
 
 export default {
 	data() {
@@ -81,10 +81,8 @@ export default {
 			originLoadedMap: {},
 			// 索引 → 原图是否加载失败（失败后不再重试，保留缩略图兜底）
 			originFailedMap: {},
-			// 索引 → 是否已放行渲染原图层（没放行的不会发起请求，靠它控制预加载节奏）
-			preloadMap: {},
-			// 下一个待预加载的索引
-			preloadCursor: 0
+			// 索引 → 是否已放行渲染原图层（滑动窗口：当前张 + 下一张，避免后台无限制拉完所有图）
+			preloadMap: {}
 		}
 	},
 	onLoad() {
@@ -94,10 +92,15 @@ export default {
 		const maxIndex = Math.max(0, images.length - 1)
 		this.activeIndex = Math.max(0, Math.min(maxIndex, Number(payload && payload.current) || 0))
 
-		this.preloadCursor = this.activeIndex + 1
 		this.ensurePreloadWindow()
 	},
 	methods: {
+		getThumbDisplayUrl(item = {}) {
+			return buildThumbCdnUrl((item && item.thumbnailUrl) || '')
+		},
+		getOriginDisplayUrl(item = {}) {
+			return buildDetailCdnUrl((item && item.originalUrl) || '')
+		},
 		/** 放行某个索引的原图层（放行后 swiper-item 里才会渲染原图 → 触发下载） */
 		markPreload(index) {
 			if (index < 0 || index >= this.imageList.length) {
@@ -111,44 +114,16 @@ export default {
 			})
 			return true
 		},
-		/** 还在下载中的原图数量（放行了但既没 load 也没 error） */
-		pendingPreloadCount() {
-			return Object.keys(this.preloadMap).filter((key) => {
-				const index = Number(key)
-				return !this.originLoadedMap[index] && !this.originFailedMap[index]
-			}).length
-		},
-		/** 当前页 + 相邻页先就位，保证滑动手感 */
+		/** 滑动窗口预加载：仅当前页 + 下一张 */
 		ensurePreloadWindow() {
 			this.markPreload(this.activeIndex)
 			this.markPreload(this.activeIndex + 1)
-			this.advancePreload()
-		},
-		/**
-		 * 顺着列表往后补一张预加载。
-		 * 每张加载完（load / error）才推下一张，所以「没滑到的图」是一张张补上来的，
-		 * 不会一进页面就并发拉满。
-		 */
-		advancePreload() {
-			if (this.preloadCursor < this.activeIndex) {
-				this.preloadCursor = this.activeIndex
-			}
-			if (this.pendingPreloadCount() >= PRELOAD_INFLIGHT) {
-				return
-			}
-			const total = this.imageList.length
-			for (let index = this.preloadCursor; index < total; index += 1) {
-				this.preloadCursor = index + 1
-				if (this.preloadMap[index] || this.originFailedMap[index]) {
-					continue
-				}
-				this.markPreload(index)
-				return
-			}
 		},
 		showThumbnailLayer(index) {
 			const item = this.imageList[index] || {}
-			if (!item.thumbnailUrl || item.thumbnailUrl === item.originalUrl) {
+			const thumbUrl = this.getThumbDisplayUrl(item)
+			const originUrl = this.getOriginDisplayUrl(item)
+			if (!thumbUrl || thumbUrl === originUrl) {
 				return false
 			}
 			return !this.originLoadedMap[index]
@@ -158,9 +133,6 @@ export default {
 			if (!item.originalUrl || this.originFailedMap[index]) {
 				return false
 			}
-			// 只渲染放行过的（当前页 / 下一张 / 已预加载到的）。
-			// 别在这里放「缩略图就是原图就直接显示」的快捷分支 —— 服务端没生成缩略图时
-			// 所有图都会命中它，等于把 9 张原图全并发拉下来，预加载节奏就白控了。
 			return Boolean(this.preloadMap[index])
 		},
 		showLoading(index) {
@@ -174,8 +146,6 @@ export default {
 			this.originLoadedMap = Object.assign({}, this.originLoadedMap, {
 				[index]: true
 			})
-			// 这张就绪了，继续补下一张
-			this.advancePreload()
 		},
 		handleOriginError(index) {
 			// 同时撤掉「已加载」标记：否则原图层和缩略图层都不渲染，画面直接空掉
@@ -193,8 +163,6 @@ export default {
 					icon: 'none'
 				})
 			}
-			// 失败的这张不该拖住后面的预加载
-			this.advancePreload()
 		},
 		handleSwiperChange(event = {}) {
 			const nextIndex = Number(event.detail && event.detail.current)
@@ -202,13 +170,7 @@ export default {
 				return
 			}
 			this.activeIndex = nextIndex
-			// 滑到新的一页：它和下一张立刻排上，游标跟过去继续往后补
-			this.markPreload(nextIndex)
-			this.markPreload(nextIndex + 1)
-			if (this.preloadCursor < nextIndex + 2) {
-				this.preloadCursor = nextIndex + 2
-			}
-			this.advancePreload()
+			this.ensurePreloadWindow()
 		},
 		handleClose() {
 			if (getCurrentPages().length > 1) {

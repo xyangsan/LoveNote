@@ -22,11 +22,13 @@ const POINTS_TASK_KEYS = ['daily_post', 'photo_upload', 'game_settle', 'annivers
 // 任务依赖的页面显示开关：对应页面关掉后，任务在用户端也不展示
 const POINTS_TASK_DEPENDS = {
 	daily_post: 'feedVisible',
+	photo_upload: 'albumVisible',
 	game_settle: 'gameVisible'
 }
 
 const DEFAULT_APP_SETTINGS = {
 	feedVisible: false, // 双人日常：权限类开关，默认关闭
+	albumVisible: false, // 相册展示：权限类开关，默认关闭
 	gameVisible: true, // 聚会游戏：功能类开关，默认开启
 	aiVisible: false, // 情侣聊天回复助手：权限类开关，默认关闭
 	aiAdRewardEnabled: false, // AI 激励视频广告加次：权限类开关，默认关闭
@@ -71,6 +73,7 @@ function normalizeAppSettings(raw) {
 	const source = raw && typeof raw === 'object' ? raw : {}
 	return {
 		feedVisible: source.feedVisible === true,
+		albumVisible: source.albumVisible === true,
 		gameVisible: source.gameVisible !== false,
 		aiVisible: source.aiVisible === true,
 		aiAdRewardEnabled: source.aiAdRewardEnabled === true,

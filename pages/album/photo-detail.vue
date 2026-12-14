@@ -49,10 +49,24 @@
 								@scale="onImageScale(idx, $event)"
 							>
 								<image
-									class="ph-photo"
+									v-if="item && showStageThumb(item, idx)"
+									class="ph-photo ph-photo--thumb"
+									:src="getStageThumbUrl(item)"
+									mode="aspectFit"
+									webp
+								></image>
+								<image
+									v-if="item && showStageOrigin(item, idx)"
+									class="ph-photo ph-photo--origin"
 									:src="getDisplayUrl(item)"
 									mode="aspectFit"
+									webp
+									@load="onStageOriginLoad(item, idx)"
+									@error="onStageOriginError(item, idx)"
 								></image>
+								<view v-if="item && showStageLoading(item, idx)" class="ph-stage-loading">
+									<view class="ph-stage-loading__ring"></view>
+								</view>
 							</movable-view>
 						</movable-area>
 					</template>
@@ -205,6 +219,7 @@
 							:src="getThumbStripSrc(item)"
 							mode="aspectFill"
 							lazy-load
+							webp
 							@error="onThumbStripError(item)"
 						></image>
 						<video
@@ -258,6 +273,7 @@
 								class="ph-sheet__ava"
 								:src="uploaderAvatar"
 								mode="aspectFill"
+								webp
 							></image>
 							<text class="ph-sheet__val">{{ uploaderLabel }}</text>
 							<text v-if="currentPhoto.is_self === true" class="ph-sheet__me">我</text>
@@ -425,8 +441,15 @@
 	import { getAlbumApi } from '../../common/api/album.js'
 	import { getPhotoApi } from '../../common/api/photo.js'
 	import { requirePageLogin } from '@/common/auth-entry.js'
+	import {
+		buildAvatarCdnUrl,
+		buildThumbCdnUrl,
+		buildCoverCdnUrl,
+		buildDetailCdnUrl
+	} from '../../common/utils/file-upload.js'
 
-	const PREFETCH_RADIUS = 10
+	const PREFETCH_RADIUS = 1
+	const LOAD_MORE_THRESHOLD = 5
 
 	function formatDateDot(val) {
 		if (!val) return ''
@@ -474,6 +497,8 @@
 				loadingMore: false,
 				prefetchedUrls: {},
 				failedThumbMap: {},
+				originLoadedMap: {},
+				originFailedMap: {},
 				chromeHidden: false,
 				currentImageScale: 1,
 				slideZoomVersions: {},
@@ -510,7 +535,8 @@
 			},
 			uploaderAvatar() {
 				const snap = this.currentPhoto && this.currentPhoto.uploader_snapshot
-				return String((snap && snap.avatar_url) || '').trim()
+				const raw = String((snap && snap.avatar_url) || '').trim()
+				return raw ? buildAvatarCdnUrl(raw) : ''
 			},
 			uploaderLabel() {
 				if (!this.currentPhoto) return ''
@@ -616,15 +642,57 @@
 				if (photo._id && this.failedThumbMap[photo._id]) return false
 				return true
 			},
+			getPhotoKey(photo = {}, idx = 0) {
+				return photo && photo._id ? String(photo._id) : `idx_${idx}`
+			},
+			getStageThumbUrl(photo = {}) {
+				return buildThumbCdnUrl(this.getThumbUrl(photo))
+			},
+			showStageThumb(photo = {}, idx = 0) {
+				const key = this.getPhotoKey(photo, idx)
+				const thumbUrl = this.getStageThumbUrl(photo)
+				const displayUrl = this.getDisplayUrl(photo)
+				if (!thumbUrl || thumbUrl === displayUrl) {
+					return false
+				}
+				return !this.originLoadedMap[key]
+			},
+			showStageOrigin(photo = {}, idx = 0) {
+				const key = this.getPhotoKey(photo, idx)
+				const displayUrl = this.getDisplayUrl(photo)
+				return Boolean(displayUrl && !this.originFailedMap[key])
+			},
+			showStageLoading(photo = {}, idx = 0) {
+				if (idx !== this.currentIndex || this.isVideo(photo)) {
+					return false
+				}
+				const key = this.getPhotoKey(photo, idx)
+				return !this.originLoadedMap[key] && !this.originFailedMap[key]
+			},
+			onStageOriginLoad(photo = {}, idx = 0) {
+				const key = this.getPhotoKey(photo, idx)
+				this.originLoadedMap = Object.assign({}, this.originLoadedMap, {
+					[key]: true
+				})
+			},
+			onStageOriginError(photo = {}, idx = 0) {
+				const key = this.getPhotoKey(photo, idx)
+				const nextLoaded = Object.assign({}, this.originLoadedMap)
+				delete nextLoaded[key]
+				this.originLoadedMap = nextLoaded
+				this.originFailedMap = Object.assign({}, this.originFailedMap, {
+					[key]: true
+				})
+			},
 			getThumbStripSrc(photo = {}) {
 				const thumb = this.getRawThumbUrl(photo)
 				if (this.isVideo(photo)) {
-					return thumb
+					return buildThumbCdnUrl(thumb)
 				}
 				if (thumb && !(photo._id && this.failedThumbMap[photo._id])) {
-					return thumb
+					return buildThumbCdnUrl(thumb)
 				}
-				return this.getOriginalUrl(photo)
+				return buildThumbCdnUrl(this.getOriginalUrl(photo))
 			},
 			onThumbStripError(photo = {}) {
 				if (!photo || !photo._id) return
@@ -638,9 +706,9 @@
 			},
 			getDisplayUrl(photo = {}) {
 				if (this.isVideo(photo)) {
-					return this.getThumbUrl(photo)
+					return buildCoverCdnUrl(this.getThumbUrl(photo))
 				}
-				return this.getOriginalUrl(photo)
+				return buildDetailCdnUrl(this.getOriginalUrl(photo))
 			},
 			formatFullDate(val) {
 				return formatDateTimeFull(val)
@@ -667,7 +735,7 @@
 				indices.forEach((idx) => {
 					const item = this.photoList[idx]
 					if (!item || this.isVideo(item)) return
-					const url = this.getOriginalUrl(item)
+					const url = this.getDisplayUrl(item)
 					if (!url || this.prefetchedUrls[url]) return
 					this.prefetchedUrls[url] = true
 					if (typeof uni.getImageInfo === 'function') {
@@ -679,8 +747,8 @@
 						})
 					}
 				})
-				// 接近尾部前 10 张时自动续拉下一页
-				if (this.hasMore && !this.loadingMore && centerIdx >= total - PREFETCH_RADIUS) {
+				// 接近尾部前 5 张时自动续拉下一页
+				if (this.hasMore && !this.loadingMore && centerIdx >= total - LOAD_MORE_THRESHOLD) {
 					this.loadMorePhotos()
 				}
 			},
@@ -1193,9 +1261,56 @@
 	}
 
 	.ph-zoom-view {
+		position: relative;
 		display: flex;
 		align-items: center;
 		justify-content: center;
+	}
+
+	.ph-photo--thumb {
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+	}
+
+	.ph-photo--origin {
+		position: relative;
+		z-index: 2;
+	}
+
+	.ph-stage-loading {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		z-index: 3;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 88rpx;
+		height: 88rpx;
+		margin: -44rpx 0 0 -44rpx;
+		border-radius: 50%;
+		background: rgba(var(--noir-shadow-rgb), 0.36);
+		pointer-events: none;
+	}
+
+	.ph-stage-loading__ring {
+		width: 38rpx;
+		height: 38rpx;
+		border-radius: 50%;
+		border: 4rpx solid rgba(var(--noir-wash-rgb), 0.28);
+		border-top-color: var(--noir-white);
+		box-sizing: border-box;
+		animation: ph-stage-spin 0.8s linear infinite;
+	}
+
+	@keyframes ph-stage-spin {
+		from {
+			transform: rotate(0deg);
+		}
+		to {
+			transform: rotate(360deg);
+		}
 	}
 
 	.ph-shade {

@@ -29,7 +29,7 @@
 
 <script>
 	import LlCard from './ll-card.vue'
-	import { sortCardIds } from '@/common/game/cards.js'
+	import { sortCardIds } from '../../utils/cards.js'
 
 	/** 发牌错峰步长（ms）：第 n 张延后 n × 这个值 */
 	const DEAL_STAGGER_MS = 70

@@ -43,12 +43,12 @@
 						hover-class="uv-popup__content__close--hover"
 						hover-stay-time="150"
 					>
-						<uv-icon
+						<fui-icon
 							name="close"
 							color="#909399"
-							size="18"
-							bold
-						></uv-icon>
+							:size="36"
+							font-weight="bold"
+						></fui-icon>
 					</view>
 				</view>
 			</uv-transition>

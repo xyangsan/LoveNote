@@ -21,11 +21,11 @@
 
 		<!-- 封面区（全出血延伸至导航栏下方） -->
 		<view class="tf-cover" :style="coverStyle">
-			<image class="tf-cover__img" :src="coverImage" mode="aspectFill"></image>
+			<image class="tf-cover__img" :src="displayCoverImage" mode="aspectFill" webp></image>
 			<view class="tf-cover__shade"></view>
 			<view class="tf-cover__copy">
 				<view class="tf-cover__left">
-					<image class="tf-cover__ava" :src="headerAvatar" mode="aspectFill"></image>
+					<image class="tf-cover__ava" :src="displayHeaderAvatar" mode="aspectFill" webp></image>
 					<view>
 						<text class="tf-cover__name">{{ headerNickname }}</text>
 						<text class="tf-cover__sub">{{ noCouple ? '记录属于自己的时光' : '双人共享 · 一起记录' }}</text>
@@ -62,15 +62,17 @@
 				<template v-for="item in displayList" :key="item.key">
 					<view v-if="item.type === 'ad'" class="tf-ad-card">
 						<!-- #ifdef MP-WEIXIN -->
-						<ad unit-id="adunit-230be1ed0ea4b29b" ad-theme="black"></ad>
+						<noir-ad unit-id="adunit-230be1ed0ea4b29b" ad-theme="black" />
 						<!-- #endif -->
 					</view>
 					<view v-else class="tf-post">
 						<view class="tf-post__head">
 							<image
 								class="tf-post__ava"
-								:src="(item.post.author_snapshot && item.post.author_snapshot.avatar_url) || '/static/user-empty.png'"
+								:src="authorAvatar(item.post)"
 								mode="aspectFill"
+								lazy-load
+								webp
 							></image>
 							<view class="tf-post__meta">
 								<text class="tf-post__name">{{ (item.post.author_snapshot && item.post.author_snapshot.nickname) || '恋人' }}</text>
@@ -94,8 +96,10 @@
 						<image
 							v-else-if="isImagePost(item.post) && item.post.media_list.length === 1"
 							class="tf-post__single"
-							:src="mediaThumb(item.post.media_list[0])"
+							:src="singleMediaThumb(item.post.media_list[0])"
 							mode="aspectFill"
+							lazy-load
+							webp
 							@tap="previewImages(item.post, 0)"
 						></image>
 
@@ -104,8 +108,10 @@
 								v-for="(m, idx) in item.post.media_list"
 								:key="idx"
 								class="tf-post__grid-img"
-								:src="mediaThumb(m)"
+								:src="gridMediaThumb(m)"
 								mode="aspectFill"
+								lazy-load
+								webp
 								@tap="previewImages(item.post, idx)"
 							></image>
 						</view>
@@ -196,6 +202,19 @@
 			@click="handleCoverSheetClick"
 		></fui-actionsheet>
 
+		<qf-image-cropper
+			v-if="coverCropperVisible"
+			:src="coverCropperSrc"
+			:choosable="false"
+			:width="720"
+			:height="420"
+			file-type="jpg"
+			:z-index="10050"
+			@crop="handleCoverCrop"
+		>
+			<view class="tf-cropper-cancel" @click="cancelCoverCropper">取消</view>
+		</qf-image-cropper>
+
 		<love-couple-guide scene="feed" :active="noCouple" />
 	</view>
 </template>
@@ -205,12 +224,19 @@
 	import { DEFAULT_AVATAR, getCachedUserProfile, hasValidLogin } from '@/common/auth-center.js'
 	import { getDailyApi } from '@/common/api/daily.js'
 	import { getUserApi } from '@/common/api/user.js'
-	import { uploadFileWithModule } from '@/common/utils/file-upload.js'
+	import {
+		uploadFileWithModule,
+		compressImageBeforeUpload,
+		buildAvatarCdnUrl,
+		buildThumbCdnUrl,
+		buildCoverCdnUrl
+	} from '@/common/utils/file-upload.js'
 	import { openImageViewer } from '@/common/utils/image-viewer.js'
+	import { ensureEmojiFontLoaded } from '@/common/utils/font-loader.js'
 	import { getNavBarHeight, getNavBarMetrics } from '@/common/utils/nav-bar.js'
 	import { useAppStateStore } from '@/store/app-state.js'
 	import LoveCoupleGuide from '@/components/love-couple-guide/love-couple-guide.vue'
-	import glyph from '@/components/love-editor/glyph.json'
+	import glyph from '@/common/constants/emoji-glyph.json'
 	import { getThemeArt } from '@/common/theme.js'
 
 	const AD_SEED_MAX = 2147483647
@@ -274,6 +300,8 @@
 				emojiList: Array.isArray(glyph) ? glyph : [],
 				coverUploading: false,
 				coverSheetVisible: false,
+				coverCropperVisible: false,
+				coverCropperSrc: '',
 				navBarHeight: getNavBarHeight(getNavBarMetrics()),
 				// refresh 的复用句柄，防 mounted 与父页 onShow 同时刷新
 				refreshTask: null
@@ -302,6 +330,9 @@
 				const custom = String((this.headerProfile && this.headerProfile.momentsCoverUrl) || '').trim()
 				return custom || getThemeArt('feed')
 			},
+			displayCoverImage() {
+				return buildCoverCdnUrl(this.coverImage)
+			},
 			hasCustomCover() {
 				return Boolean(
 					String((this.headerProfile && this.headerProfile.momentsCoverUrl) || '').trim()
@@ -323,6 +354,9 @@
 			},
 			headerAvatar() {
 				return this.headerProfile.avatarUrl || DEFAULT_AVATAR
+			},
+			displayHeaderAvatar() {
+				return buildAvatarCdnUrl(this.headerAvatar)
 			},
 			headerNickname() {
 				return this.headerProfile.nickname || '双人手札'
@@ -358,6 +392,7 @@
 			}
 		},
 		mounted() {
+			ensureEmojiFontLoaded()
 			this.refresh({ force: true })
 		},
 		beforeUnmount() {
@@ -445,6 +480,16 @@
 			mediaUrl(m = {}) {
 				return String(m.url || m.thumbnail_url || '').trim()
 			},
+			authorAvatar(post = {}) {
+				const raw = (post && post.author_snapshot && post.author_snapshot.avatar_url) || '/static/user-empty.png'
+				return buildAvatarCdnUrl(raw)
+			},
+			singleMediaThumb(m = {}) {
+				return buildCoverCdnUrl(this.mediaThumb(m))
+			},
+			gridMediaThumb(m = {}) {
+				return buildThumbCdnUrl(this.mediaThumb(m))
+			},
 			locationText(post = {}) {
 				return post.location && post.location.name ? String(post.location.name).trim() : ''
 			},
@@ -458,9 +503,22 @@
 				const mm = `${d.getMinutes()}`.padStart(2, '0')
 				return `${m}-${day} ${hh}:${mm}`
 			},
-			previewImages(post, idx) {
-				const urls = (post.media_list || []).map((m) => this.mediaUrl(m)).filter(Boolean)
-				if (urls.length) openImageViewer({ urls, current: idx })
+			previewImages(post = {}, idx = 0) {
+				const mediaList = Array.isArray(post && post.media_list) ? post.media_list : []
+				const imageList = mediaList
+					.filter((m) => m && typeof m === 'object')
+					.map((m, index) => ({
+						index,
+						type: String(m.media_type || m.type || '').toLowerCase(),
+						thumbnailUrl: this.mediaThumb(m),
+						originalUrl: this.mediaUrl(m)
+					}))
+					.filter((item) => item.type !== 'video' && item.originalUrl)
+				if (!imageList.length) {
+					return
+				}
+				const currentIndex = imageList.findIndex((item) => item.index === idx)
+				openImageViewer(imageList, currentIndex >= 0 ? currentIndex : 0)
 			},
 			async toggleLike(post) {
 				try {
@@ -648,18 +706,42 @@
 					success: (res) => {
 						const filePath = Array.isArray(res.tempFilePaths) && res.tempFilePaths[0] ? res.tempFilePaths[0] : ''
 						if (filePath) {
-							this.saveCoverImage(filePath)
+							this.coverCropperSrc = ''
+							this.coverCropperVisible = true
+							this.$emit('comment-visible-change', true)
+							this.$nextTick(() => {
+								this.coverCropperSrc = filePath
+							})
 						}
 					}
 				})
+			},
+			cancelCoverCropper() {
+				this.coverCropperVisible = false
+				this.coverCropperSrc = ''
+				this.$emit('comment-visible-change', Boolean(this.commentTargetId))
+			},
+			async handleCoverCrop(event = {}) {
+				const tempFilePath = String((event && event.tempFilePath) || '').trim()
+				this.cancelCoverCropper()
+				if (!tempFilePath) {
+					uni.showToast({ title: '裁剪失败，请重试', icon: 'none' })
+					return
+				}
+				await this.saveCoverImage(tempFilePath)
 			},
 			async saveCoverImage(filePath = '') {
 				if (this.coverUploading || !filePath) return
 				this.coverUploading = true
 				uni.showLoading({ title: '上传中...', mask: true })
 				try {
+					const compressed = await compressImageBeforeUpload(filePath, {
+						maxEdge: 1080,
+						quality: 78,
+						overSize: 100 * 1024
+					})
 					const uploadResult = await uploadFileWithModule({
-						filePath,
+						filePath: (compressed && compressed.path) || filePath,
 						module: 'daily/covers',
 						prefix: 'feed-cover',
 						fileType: 'image'
@@ -1188,5 +1270,18 @@
 		overflow: hidden;
 		border: 1rpx solid rgba(var(--noir-wash-rgb), 0.06);
 		background: var(--noir-glass-1);
+	}
+
+	.tf-cropper-cancel {
+		position: fixed;
+		top: calc(24rpx + env(safe-area-inset-top));
+		left: 24rpx;
+		padding: 10rpx 20rpx;
+		border-radius: 999rpx;
+		font-size: 24rpx;
+		line-height: 1.1;
+		color: var(--noir-white);
+		background: rgba(var(--noir-white-rgb), 0.24);
+		z-index: 10200;
 	}
 </style>

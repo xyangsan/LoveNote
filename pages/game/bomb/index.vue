@@ -238,7 +238,7 @@
 			</template>
 
 			<view class="ad-view">
-				<ad unit-id="adunit-230be1ed0ea4b29b"></ad>
+				<noir-ad unit-id="adunit-230be1ed0ea4b29b" />
 			</view>
 		</view>
 
@@ -273,7 +273,7 @@
 
 <script>
 	import LoveGameRules from '@/components/love-game-rules/love-game-rules.vue'
-	import LoveGameResultDialog from '@/components/love-game-result-dialog/love-game-result-dialog.vue'
+	import LoveGameResultDialog from '../components/love-game-result-dialog/love-game-result-dialog.vue'
 	import { getGameApi } from '@/common/api/game.js'
 	import { navigateToTab } from '@/common/utils/tab-nav.js'
 	import {
@@ -296,7 +296,7 @@
 		GUESS_RESULT,
 		PHASE_SETUP,
 		PHASE_PLAYING
-	} from '@/common/game/bomb.js'
+	} from '../utils/bomb.js'
 	import {
 		saveBombProgress,
 		getBombProgress,

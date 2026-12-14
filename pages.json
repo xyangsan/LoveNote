@@ -19,57 +19,11 @@
 			}
 		},
 		{
-			"path": "pages/profile/index",
-			"style": {
-				"navigationStyle": "custom",
-				"enablePullDownRefresh": true,
-				"backgroundTextStyle": "dark",
-				"backgroundColor": "#EDF1EA",
-				"backgroundColorTop": "#EDF1EA",
-				"backgroundColorBottom": "#EDF1EA"
-			}
-		},
-		{
 			"path": "pages/login/index",
 			"style": {
 				"navigationBarTitleText": "微信登录",
 				"navigationStyle": "custom",
 				"backgroundColor": "#EDF1EA"
-			}
-		},
-		{
-			"path": "pages/profile/edit",
-			"style": {
-				"navigationBarTitleText": "编辑资料",
-				"navigationStyle": "custom"
-			}
-		},
-		{
-			"path": "pages/profile/avatar",
-			"style": {
-				"navigationBarTitleText": "更换头像"
-			}
-		},
-		{
-			"path": "pages/profile/points",
-			"style": {
-				"navigationStyle": "custom",
-				"enablePullDownRefresh": true,
-				"backgroundTextStyle": "dark",
-				"backgroundColor": "#EDF1EA",
-				"backgroundColorTop": "#EDF1EA",
-				"backgroundColorBottom": "#EDF1EA"
-			}
-		},
-		{
-			"path": "pages/profile/points-records",
-			"style": {
-				"navigationStyle": "custom",
-				"enablePullDownRefresh": true,
-				"backgroundTextStyle": "dark",
-				"backgroundColor": "#EDF1EA",
-				"backgroundColorTop": "#EDF1EA",
-				"backgroundColorBottom": "#EDF1EA"
 			}
 		},
 		{
@@ -88,43 +42,104 @@
 				"disableScroll": true,
 				"backgroundColor": "#000000"
 			}
-		},
-		{
-			"path": "pages/feed/list",
-			"style": {
-				"navigationBarTitleText": "双人日常",
-				"navigationStyle": "custom",
-				"enablePullDownRefresh": true,
-				"backgroundTextStyle": "dark",
-				"backgroundColor": "#EDF1EA",
-				"backgroundColorTop": "#EDF1EA",
-				"backgroundColorBottom": "#EDF1EA",
-				// #ifdef MP-BAIDU
-				"usingComponents": {
-					"editor": "dynamicLib://editorLib/editor"
-				}
-				// #endif
-			}
-		},
-		{
-			"path": "pages/feed/publish",
-			"style": {
-				"navigationBarTitleText": "发布日常",
-				"navigationStyle": "custom"
-			}
-		},
-		{
-			"path": "pages/theme/index",
-			"style": {
-				"navigationBarTitleText": "主题",
-				"navigationStyle": "custom",
-				"backgroundColor": "#EDF1EA",
-				"backgroundColorTop": "#EDF1EA",
-				"backgroundColorBottom": "#EDF1EA"
-			}
 		}
 	],
 	"subPackages": [
+		{
+			"root": "pages/profile",
+			"pages": [
+				{
+					"path": "index",
+					"style": {
+						"navigationStyle": "custom",
+						"enablePullDownRefresh": true,
+						"backgroundTextStyle": "dark",
+						"backgroundColor": "#EDF1EA",
+						"backgroundColorTop": "#EDF1EA",
+						"backgroundColorBottom": "#EDF1EA"
+					}
+				},
+				{
+					"path": "edit",
+					"style": {
+						"navigationBarTitleText": "编辑资料",
+						"navigationStyle": "custom"
+					}
+				},
+				{
+					"path": "avatar",
+					"style": {
+						"navigationBarTitleText": "更换头像"
+					}
+				},
+				{
+					"path": "points",
+					"style": {
+						"navigationStyle": "custom",
+						"enablePullDownRefresh": true,
+						"backgroundTextStyle": "dark",
+						"backgroundColor": "#EDF1EA",
+						"backgroundColorTop": "#EDF1EA",
+						"backgroundColorBottom": "#EDF1EA"
+					}
+				},
+				{
+					"path": "points-records",
+					"style": {
+						"navigationStyle": "custom",
+						"enablePullDownRefresh": true,
+						"backgroundTextStyle": "dark",
+						"backgroundColor": "#EDF1EA",
+						"backgroundColorTop": "#EDF1EA",
+						"backgroundColorBottom": "#EDF1EA"
+					}
+				}
+			]
+		},
+		{
+			"root": "pages/feed",
+			"pages": [
+				{
+					"path": "list",
+					"style": {
+						"navigationBarTitleText": "双人日常",
+						"navigationStyle": "custom",
+						"enablePullDownRefresh": true,
+						"backgroundTextStyle": "dark",
+						"backgroundColor": "#EDF1EA",
+						"backgroundColorTop": "#EDF1EA",
+						"backgroundColorBottom": "#EDF1EA",
+						// #ifdef MP-BAIDU
+						"usingComponents": {
+							"editor": "dynamicLib://editorLib/editor"
+						}
+						// #endif
+					}
+				},
+				{
+					"path": "publish",
+					"style": {
+						"navigationBarTitleText": "发布日常",
+						"navigationStyle": "custom"
+					}
+				}
+			]
+		},
+		{
+			"root": "pages/theme",
+			"pages": [
+				{
+					"path": "index",
+					"style": {
+						"navigationBarTitleText": "主题",
+						"navigationStyle": "custom",
+						"backgroundColor": "#EDF1EA",
+						"backgroundColorTop": "#EDF1EA",
+						"backgroundColorBottom": "#EDF1EA"
+					}
+				}
+			]
+		},
 		{
 			"root": "pages/couple",
 			"pages": [

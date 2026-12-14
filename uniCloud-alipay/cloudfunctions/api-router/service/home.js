@@ -39,8 +39,9 @@ function normalizeLimit(value, key) {
 function normalizeOptions(params = {}) {
 	const source = params && typeof params === 'object' ? params : {}
 	return {
-		// 双人日常 / 聚会游戏在运营端被关掉时，前端不会渲染对应卡片，这里直接不查
+		// 双人日常 / 相册展示 / 聚会游戏在运营端被关掉时，前端不会渲染对应卡片，这里直接不查
 		feed: source.feed !== false,
+		album: source.album !== false,
 		game: source.game !== false,
 		anniversaryLimit: normalizeLimit(source.anniversaryLimit, 'anniversary'),
 		photoLimit: normalizeLimit(source.photoLimit, 'photo'),
@@ -100,25 +101,26 @@ module.exports = class HomeService extends Service {
 						page: 1,
 						pageSize: options.anniversaryLimit
 					}), partial),
-					settle('photo', () => this.service.photo.getList({
-						page: 1,
-						pageSize: options.photoLimit
-					}), partial),
+					options.album
+						? settle('photo', () => this.service.photo.getList({
+							page: 1,
+							pageSize: options.photoLimit
+						}), partial)
+						: Promise.resolve(null),
 					settle('plan', () => this.service.plan.getList({
 						page: 1,
 						pageSize: options.planLimit
-					}), partial)
+					}), partial),
+					options.feed
+						? settle('daily', () => this.service.daily.getList({
+							page: 1,
+							pageSize: 1
+						}), partial)
+						: Promise.resolve(null),
+					options.game
+						? settle('game', () => this.service.game.getActiveRoom(), partial)
+						: Promise.resolve(null)
 				]
-
-				if (options.feed) {
-					tasks.push(settle('daily', () => this.service.daily.getList({
-						page: 1,
-						pageSize: 1
-					}), partial))
-				}
-				if (options.game) {
-					tasks.push(settle('game', () => this.service.game.getActiveRoom(), partial))
-				}
 
 				const [
 					userRes,
@@ -140,7 +142,7 @@ module.exports = class HomeService extends Service {
 					overview: pickData(overviewRes),
 					points: pickData(pointsRes),
 					anniversary: pickData(anniversaryRes),
-					photo: pickData(photoRes),
+					photo: photoRes ? pickData(photoRes) : null,
 					plan: pickData(planRes),
 					daily: dailyRes ? pickData(dailyRes) : null,
 					room: roomData ? (roomData.room || null) : null,

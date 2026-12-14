@@ -16,7 +16,7 @@
 				<!-- 当前头像：上方居中 -->
 				<view class="avatar-hero">
 					<view class="avatar-hero__ring" :class="{ 'avatar-hero__ring--busy': isUploading }">
-						<image class="avatar-hero__img" :src="previewUrl" mode="aspectFill"></image>
+						<image class="avatar-hero__img" :src="displayPreviewUrl" mode="aspectFill" webp></image>
 						<view v-if="isUploading" class="avatar-hero__mask">
 							<text class="avatar-hero__mask-text">上传中</text>
 						</view>
@@ -65,7 +65,7 @@
 								:class="{ 'avatar-cell--active': item.url === selectedUrl }"
 								@tap="selectAvatar(item)"
 							>
-								<image class="avatar-cell__img" :src="item.url" mode="aspectFill" lazy-load></image>
+								<image class="avatar-cell__img" :src="getAvatarDisplayUrl(item.url)" mode="aspectFill" lazy-load webp></image>
 								<view v-if="item.url === selectedUrl" class="avatar-cell__check">✓</view>
 							</view>
 						</view>
@@ -115,7 +115,7 @@ import {
 	import { getUserApi } from '../../common/api/user.js'
 	import { useAppStateStore } from '../../store/app-state.js'
 	import { requirePageLogin } from '../../common/auth-entry.js'
-	import { isTempFilePath } from '../../common/utils/file-upload.js'
+	import { isTempFilePath, buildAvatarCdnUrl } from '../../common/utils/file-upload.js'
 
 	export default {
 		data() {
@@ -163,6 +163,9 @@ import {
 			},
 			previewUrl() {
 				return this.selectedUrl || this.currentAvatarUrl
+			},
+			displayPreviewUrl() {
+				return buildAvatarCdnUrl(this.previewUrl)
 			},
 			hasChanged() {
 				if (this.wxAvatar) {
@@ -220,6 +223,9 @@ import {
 					this.appStateStore = useAppStateStore()
 				}
 				return this.appStateStore
+			},
+			getAvatarDisplayUrl(url = '') {
+				return buildAvatarCdnUrl(url)
 			},
 			syncUserFromStore() {
 				const appStateStore = this.ensureAppStateStore()

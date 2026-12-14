@@ -165,7 +165,7 @@
 				</view>
 
 				<view class="ad-view">
-					<ad unit-id="adunit-230be1ed0ea4b29b"></ad>
+					<noir-ad unit-id="adunit-230be1ed0ea4b29b" />
 				</view>
 			</template>
 		</view>
@@ -276,7 +276,7 @@
 				:class="{ 'claim-fx__heart--fly': claimFx.flying }"
 				:style="{ '--fx-x': claimFx.offsetX + 'px', '--fx-y': claimFx.offsetY + 'px' }"
 			>
-				<image class="claim-fx__heart-img" src="/static/images/points/red_heart.png" mode="aspectFit"></image>
+				<image class="claim-fx__heart-img" src="/pages/profile/static/points/red_heart.png" mode="aspectFit"></image>
 				<text class="claim-fx__points">+{{ claimFx.points }}</text>
 			</view>
 		</view>
@@ -289,7 +289,7 @@
 	import { getCurrentUniIdUser } from '../../common/auth-center.js'
 	import { requirePageLogin } from '@/common/auth-entry.js'
 	import { readAppSettingsCache, isPointsTaskEnabled } from '@/common/app-settings.js'
-	import LoveCheckinDialog from '@/components/love-checkin-dialog/love-checkin-dialog.vue'
+	import LoveCheckinDialog from './components/love-checkin-dialog/love-checkin-dialog.vue'
 
 	const REFRESH_THROTTLE_MS = 8 * 1000
 

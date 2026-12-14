@@ -91,7 +91,7 @@
 
 				<!-- 广告位：放页尾，不挤占「创建 / 加入」这两个主操作 -->
 				<view class="ad-view">
-					<ad unit-id="adunit-230be1ed0ea4b29b"></ad>
+					<noir-ad unit-id="adunit-230be1ed0ea4b29b" />
 				</view>
 			</template>
 
@@ -284,7 +284,7 @@
 				<!-- 广告位：只在等待开局 / 已结算时露出 ——
 				     对局中（发言 / 投票）整块留白会挪动席位与投票按钮的位置，容易误触 -->
 				<view v-if="showRoomAd" class="ad-view">
-					<ad unit-id="adunit-230be1ed0ea4b29b"></ad>
+					<noir-ad unit-id="adunit-230be1ed0ea4b29b" />
 				</view>
 
 				<!-- 内容区底部留白：把悬浮操作栏的高度让出来，
@@ -457,13 +457,13 @@
 <script>
 	import { getThemeCoral } from '@/common/theme.js'
 	import LoveGlassCard from '@/components/love-glass-card/love-glass-card.vue'
-	import LoveGameSeats from '@/components/love-game-seats/love-game-seats.vue'
+	import LoveGameSeats from '../components/love-game-seats/love-game-seats.vue'
 	import LoveGameRules from '@/components/love-game-rules/love-game-rules.vue'
-	import LoveGameResultDialog from '@/components/love-game-result-dialog/love-game-result-dialog.vue'
+	import LoveGameResultDialog from '../components/love-game-result-dialog/love-game-result-dialog.vue'
 	import { navigateToTab } from '@/common/utils/tab-nav.js'
-	import LoveGameWordEditor from '@/components/love-game-word-editor/love-game-word-editor.vue'
+	import LoveGameWordEditor from '../components/love-game-word-editor/love-game-word-editor.vue'
 	import { getGameApi, assertGameResult } from '@/common/api/game.js'
-	import { createRoomSync } from '@/common/game/room-sync.js'
+	import { createRoomSync } from '../utils/room-sync.js'
 	import { saveActiveRoom, clearActiveRoom, getActiveRoom, hasSeenRules, markRulesSeen, resolveUnfinishedRoom } from '@/common/game/active-room.js'
 	import { pickNewAutoActions } from '@/store/modules/game.js'
 	import { useAppStateStore } from '@/store/app-state.js'

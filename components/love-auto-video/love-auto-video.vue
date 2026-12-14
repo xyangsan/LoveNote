@@ -6,11 +6,24 @@
 		:data-video-id="videoDomId"
 		@click.stop="openFullscreen"
 	>
+		<view v-if="!activated && displayPoster" class="love-auto-video__poster-box">
+			<image
+				class="love-auto-video__poster"
+				:src="displayPoster"
+				:mode="posterImageMode"
+				lazy-load
+				webp
+			></image>
+			<view class="love-auto-video__play-badge">
+				<text class="love-auto-video__play-icon">▶</text>
+			</view>
+		</view>
 		<video
+			v-else
 			:id="videoDomId"
 			class="love-auto-video__video"
 			:src="src"
-			:poster="poster"
+			:poster="displayPoster"
 			:object-fit="objectFit"
 			:autoplay="false"
 			:loop="inlineLoop && !isFullscreen"
@@ -29,6 +42,8 @@
 </template>
 
 <script>
+import { buildCoverCdnUrl } from '../../common/utils/file-upload.js'
+
 function normalizeDomId(value = '') {
 	const raw = String(value || '').trim()
 	const safeValue = raw.replace(/[^\w-]/g, '_')
@@ -77,6 +92,7 @@ export default {
 			videoContext: null,
 			isFullscreen: false,
 			pendingFullscreen: false,
+			activated: false,
 			muted: true,
 			playTimer: null,
 			fullscreenTimer: null
@@ -88,11 +104,19 @@ export default {
 		},
 		wrapperDomId() {
 			return `${this.videoDomId}_wrap`
+		},
+		displayPoster() {
+			return buildCoverCdnUrl(this.poster || '')
+		},
+		posterImageMode() {
+			return this.objectFit === 'cover' ? 'aspectFill' : 'aspectFit'
 		}
 	},
 	watch: {
 		src() {
 			this.pause()
+			this.activated = false
+			this.videoContext = null
 		}
 	},
 	beforeDestroy() {
@@ -148,6 +172,7 @@ export default {
 			if (!this.src || this.isFullscreen || this.pendingFullscreen) {
 				return
 			}
+			this.activated = true
 			this.muted = true
 			this.$nextTick(() => this.playVideo(80))
 		},
@@ -178,6 +203,7 @@ export default {
 			}
 			this.clearPendingPlay()
 			this.clearFullscreenTimer()
+			this.activated = true
 			this.pendingFullscreen = true
 			this.muted = true
 			this.fullscreenTimer = setTimeout(() => {
@@ -232,10 +258,37 @@ export default {
 	vertical-align: top;
 }
 
-.love-auto-video__video {
+.love-auto-video__video,
+.love-auto-video__poster-box,
+.love-auto-video__poster {
 	display: block;
 	width: 100%;
 	height: 100%;
 	border-radius: inherit;
+}
+
+.love-auto-video__poster-box {
+	position: relative;
+}
+
+.love-auto-video__play-badge {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 84rpx;
+	height: 84rpx;
+	margin: -42rpx 0 0 -42rpx;
+	border-radius: 50%;
+	background: rgba(0, 0, 0, 0.46);
+	border: 1.5rpx solid rgba(255, 255, 255, 0.35);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.love-auto-video__play-icon {
+	font-size: 30rpx;
+	color: #FFFFFF;
+	margin-left: 6rpx;
 }
 </style>

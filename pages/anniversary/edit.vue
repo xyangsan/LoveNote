@@ -180,13 +180,15 @@
 								:max-file-size="20 * 1024 * 1024"
 								:compressed="true"
 								:enable-compression="true"
-								:compress-over-size="5 * 1024 * 1024"
+								:compress-over-size="150 * 1024"
+								:image-compress-quality="78"
+								:max-image-edge="1080"
 								save-path="anniversary/backgrounds"
 								upload-prefix="bg"
 								:max-count="1"
 								:crop-options="backgroundCropOptions"
 								:show-tips="true"
-								tip-text="支持图片封面，超过 5MB 自动压缩。"
+								tip-text="支持图片封面，上传前自动压缩优化。"
 								:previewable="true"
 								object-fit="aspectFit"
 								:source-type="['album', 'camera']"
@@ -196,7 +198,7 @@
 								@change="onBackgroundUploaderChange"
 							>
 								<template #tip>
-									<text class="upload-tip">支持图片封面，超过 5MB 自动压缩。</text>
+									<text class="upload-tip">支持图片封面，上传前自动压缩优化。</text>
 								</template>
 							</love-media-uploader>
 						</view>
@@ -243,7 +245,7 @@
 
 				<!-- 广告位（位于保存按钮上方） -->
 				<view class="ad-view ae-ad">
-					<ad unit-id="adunit-230be1ed0ea4b29b"></ad>
+					<noir-ad unit-id="adunit-230be1ed0ea4b29b" />
 				</view>
 			</view>
 
@@ -338,8 +340,9 @@ import { getThemeCoral } from '@/common/theme.js'
 	getCurrentUniIdUser
 } from '../../common/auth-center.js'
 import { getAnniversaryApi } from '../../common/api/anniversary.js'
-import { computeAnniversaryCountdown } from '../../common/utils/anniversary-countdown.js'
+import { computeAnniversaryCountdown } from './utils/anniversary-countdown.js'
 import LoveAnniversaryCard from './love-anniversary-card.vue'
+import UniCalendar from './components/uni-calendar/uni-calendar.vue'
 import { requirePageLogin } from '@/common/auth-entry.js'
 
 const DATE_TYPE_OPTIONS = ['solar', 'lunar']
@@ -617,7 +620,8 @@ function hexToRgba(value = '', fallback = '#000000') {
 
 export default {
 	components: {
-		LoveAnniversaryCard
+		LoveAnniversaryCard,
+		UniCalendar
 	},
 	data() {
 		return {

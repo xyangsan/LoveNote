@@ -30,7 +30,7 @@ page,
 	--fui-color-section: var(--noir-text);
 	--fui-color-subtitle: var(--noir-text-sub);
 	--fui-color-label: var(--noir-text-muted);
-	--fui-color-minor: var(--noir-text-dim);
+	--fui-color-minor: var(--noir-text-muted);
 	--fui-color-white: var(--noir-text-warm);
 	--fui-color-link: var(--noir-gold);
 

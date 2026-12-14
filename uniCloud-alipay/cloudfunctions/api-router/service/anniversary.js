@@ -30,6 +30,14 @@ const DEFAULT_MASK_COLOR = '#000000'
 const DEFAULT_MASK_OPACITY = 0.35
 const MAX_TITLE_LENGTH = 50
 
+function pickDeletableBgFileId(fileId = '') {
+	const raw = String(fileId || '').trim()
+	if (!/^cloud:\/\//i.test(raw)) {
+		return ''
+	}
+	return raw.includes('/anniversary/backgrounds/') ? raw : ''
+}
+
 const LUNAR_MONTH_MAP = {
 	'正月': 1,
 	'一月': 1,
@@ -854,8 +862,25 @@ module.exports = class AnniversaryService extends Service {
 				updateData.mask_opacity = style.maskOpacity
 			}
 
+			const oldBgFileId = pickDeletableBgFileId(
+				record && record.background_image && record.background_image.file_id
+			)
+
 			Object.assign(updateData, buildNextDateFields(Object.assign({}, record, updateData)))
 			await anniversaryCollection.doc(anniversaryId).update(updateData)
+
+			if (updateData.background_image && oldBgFileId) {
+				const nextBgFileId = String(updateData.background_image.file_id || '').trim()
+				if (nextBgFileId !== oldBgFileId) {
+					try {
+						await uniCloud.deleteFile({
+							fileList: [oldBgFileId]
+						})
+					} catch (fileError) {
+						console.warn('删除纪念日旧背景云文件失败:', anniversaryId, fileError)
+					}
+				}
+			}
 
 			return withAuthResponse(authState, {
 				errCode: 0,

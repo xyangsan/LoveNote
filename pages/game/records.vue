@@ -52,8 +52,8 @@
 					<template v-for="entry in displayList" :key="entry.key">
 						<view v-if="entry.type === 'ad'" class="gr-ad-card">
 							<!-- #ifdef MP-WEIXIN -->
-							<ad v-if="entry.adType === 'grid'" unit-id="adunit-7a1e5e50b619b450" ad-theme="black"></ad>
-							<ad v-else unit-id="adunit-230be1ed0ea4b29b" ad-theme="black"></ad>
+							<noir-ad v-if="entry.adType === 'grid'" unit-id="adunit-7a1e5e50b619b450" ad-theme="black" />
+							<noir-ad v-else unit-id="adunit-230be1ed0ea4b29b" ad-theme="black" />
 							<!-- #endif -->
 						</view>
 						<view

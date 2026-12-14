@@ -61,8 +61,10 @@
 								v-for="(item, index) in imageList"
 								:key="`${detail._id}_${index}`"
 								class="fd-img"
-								:src="item.url"
+								:src="getThumbUrl(item.url)"
 								mode="aspectFill"
+								lazy-load
+								webp
 								@tap="previewImages(index)"
 							></image>
 						</view>
@@ -129,6 +131,7 @@
 	} from '../../common/auth-center.js'
 	import { getFeedbackApi } from '../../common/api/feedback.js'
 	import { requirePageLogin } from '@/common/auth-entry.js'
+	import { buildThumbCdnUrl, buildDetailCdnUrl } from '@/common/utils/file-upload.js'
 
 	const STATUS_TEXT_MAP = {
 		0: '待处理',
@@ -202,6 +205,9 @@
 		},
 		methods: {
 			formatDateTime,
+			getThumbUrl(url = '') {
+				return buildThumbCdnUrl(url)
+			},
 			getStatusText(status) {
 				return STATUS_TEXT_MAP[Number(status)] || STATUS_TEXT_MAP[0]
 			},
@@ -363,7 +369,7 @@
 				}
 			},
 			previewImages(current = 0) {
-				const urls = this.imageList.map((item) => item.url).filter(Boolean)
+				const urls = this.imageList.map((item) => buildDetailCdnUrl(item.url)).filter(Boolean)
 				if (!urls.length) {
 					return
 				}

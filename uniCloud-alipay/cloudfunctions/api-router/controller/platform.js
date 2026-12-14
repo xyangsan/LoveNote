@@ -33,12 +33,12 @@ module.exports = class PlatformController extends Controller {
 		return this.service.platform.getAdDiag()
 	}
 
-	/** 权限设置：首页模块显示开关（feed / game，仅 admin） */
+	/** 权限设置：首页模块显示开关（feed / album / game / ai，仅 admin） */
 	async getPermissionSettings() {
 		return this.service.platform.getPermissionSettings()
 	}
 
-	/** 更新权限设置：feedVisible / gameVisible，支持只传要改的项（仅 admin） */
+	/** 更新权限设置：feedVisible / albumVisible / gameVisible / aiVisible 等，支持只传要改的项（仅 admin） */
 	async updatePermissionSettings() {
 		return this.service.platform.updatePermissionSettings(this.ctx.data || {})
 	}
@@ -56,6 +56,11 @@ module.exports = class PlatformController extends Controller {
 	/** 云存储清理：回收已删除动态的原图与缩略图，单次最多 50 条（仅 admin） */
 	async cleanupDailyMedia() {
 		return this.service.platform.cleanupDailyMedia(this.ctx.data || {})
+	}
+
+	/** 云存储清理：回收已删除纪念日的背景图片，单次最多 50 条（仅 admin） */
+	async cleanupAnniversaryMedia() {
+		return this.service.platform.cleanupAnniversaryMedia(this.ctx.data || {})
 	}
 
 	/** 模块可见性：首页读取，游客也要按同一口径渲染（见 config.js 白名单） */

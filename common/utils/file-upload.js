@@ -1,3 +1,7 @@
+const CDN_IMAGE_HOST = 'env-00jxhb140x6o.normal.cloudstatic.cn'
+const SKIP_PROCESS_EXTS = ['gif', 'svg', 'mp4', 'mov', 'm4v', 'avi', 'mkv', 'webm', '3gp']
+const ANIMATED_IMAGE_EXTS = ['gif']
+
 function getSafePathSegment(value = '') {
 	return String(value || '')
 		.trim()
@@ -142,5 +146,236 @@ export async function uploadFileWithModule({
 		fileID,
 		fileURL,
 		raw: uploadRes
+	}
+}
+
+/**
+ * 为阿里云 OSS / 支付宝云内置存储图片拼接按需缩放与 WebP 参数，降低列表/头像 CDN 流量。
+ */
+export function buildCdnImageUrl(url = '', options = {}) {
+	const raw = String(url || '').trim()
+	if (!raw || !/^https?:\/\//i.test(raw)) {
+		return raw
+	}
+
+	const hostMatch = raw.match(/^https?:\/\/([^/?#:]+)/i)
+	if (!hostMatch || hostMatch[1].toLowerCase() !== CDN_IMAGE_HOST) {
+		return raw
+	}
+
+	if (/(?:\?|&)x-oss-process=/i.test(raw)) {
+		return raw
+	}
+
+	const cleanPath = raw.split('#')[0].split('?')[0]
+	const lastSlash = cleanPath.lastIndexOf('/')
+	const fileName = lastSlash >= 0 ? cleanPath.slice(lastSlash + 1) : cleanPath
+	const dotIndex = fileName.lastIndexOf('.')
+	const ext = dotIndex > -1 ? fileName.slice(dotIndex + 1).toLowerCase() : ''
+	if (ext && SKIP_PROCESS_EXTS.includes(ext)) {
+		return raw
+	}
+
+	const opts = options && typeof options === 'object' ? options : {}
+	const width = Number(opts.width || 0)
+	const height = Number(opts.height || 0)
+	const quality = opts.quality === undefined ? 75 : Number(opts.quality)
+	const webp = opts.webp !== false
+	const mode = String(opts.mode || 'lfit').trim() || 'lfit'
+
+	const actions = []
+	if (width > 0 || height > 0) {
+		const resizeParts = [`resize`, `m_${mode}`]
+		if (width > 0) {
+			resizeParts.push(`w_${Math.round(width)}`)
+		}
+		if (height > 0) {
+			resizeParts.push(`h_${Math.round(height)}`)
+		}
+		resizeParts.push('limit_1')
+		actions.push(resizeParts.join(','))
+	}
+
+	if (Number.isFinite(quality) && quality > 0 && quality < 100) {
+		actions.push(`quality,q_${Math.round(quality)}`)
+	}
+
+	if (webp) {
+		actions.push('format,webp')
+	}
+
+	if (!actions.length) {
+		return raw
+	}
+
+	const hashIndex = raw.indexOf('#')
+	const baseUrl = hashIndex >= 0 ? raw.slice(0, hashIndex) : raw
+	const hashPart = hashIndex >= 0 ? raw.slice(hashIndex) : ''
+	const separator = baseUrl.includes('?') ? '&' : '?'
+	return `${baseUrl}${separator}x-oss-process=image/${actions.join('/')}${hashPart}`
+}
+
+export function buildAvatarCdnUrl(url = '') {
+	return buildCdnImageUrl(url, { width: 160, quality: 75, webp: true })
+}
+
+export function buildThumbCdnUrl(url = '') {
+	return buildCdnImageUrl(url, { width: 360, quality: 75, webp: true })
+}
+
+export function buildCoverCdnUrl(url = '') {
+	return buildCdnImageUrl(url, { width: 750, quality: 78, webp: true })
+}
+
+export function buildDetailCdnUrl(url = '') {
+	return buildCdnImageUrl(url, { width: 1600, quality: 82, webp: true })
+}
+
+function readLocalFileInfo(filePath = '') {
+	return new Promise((resolve) => {
+		if (!filePath || typeof uni === 'undefined' || typeof uni.getFileInfo !== 'function') {
+			resolve(null)
+			return
+		}
+		uni.getFileInfo({
+			filePath,
+			success: (res) => resolve(res || null),
+			fail: () => resolve(null)
+		})
+	})
+}
+
+function readLocalImageInfo(filePath = '') {
+	return new Promise((resolve) => {
+		if (!filePath || typeof uni === 'undefined' || typeof uni.getImageInfo !== 'function') {
+			resolve(null)
+			return
+		}
+		uni.getImageInfo({
+			src: filePath,
+			success: (res) => resolve(res || null),
+			fail: () => resolve(null)
+		})
+	})
+}
+
+function invokeCompressImage(options = {}) {
+	return new Promise((resolve, reject) => {
+		if (typeof uni === 'undefined' || typeof uni.compressImage !== 'function') {
+			reject(new Error('当前环境不支持图片压缩'))
+			return
+		}
+		uni.compressImage({
+			...options,
+			success: (res) => resolve(res || {}),
+			fail: (error) => reject(error || new Error('图片压缩失败'))
+		})
+	})
+}
+
+/**
+ * 上传前统一图片压缩：体积或长边任一超限即触发缩放+质量压缩，GIF 动图跳过，异常或体积反向变大时回退原图。
+ */
+export async function compressImageBeforeUpload(filePath = '', options = {}) {
+	const originPath = String(filePath || '').trim()
+	const opts = options && typeof options === 'object' ? options : {}
+	const maxEdge = Number(opts.maxEdge === undefined ? 1600 : opts.maxEdge)
+	const quality = Number(opts.quality === undefined ? 75 : opts.quality)
+	const overSize = Number(opts.overSize === undefined ? 200 * 1024 : opts.overSize)
+
+	let originSize = Number(opts.originSize || 0)
+	let originWidth = Number(opts.originWidth || 0)
+	let originHeight = Number(opts.originHeight || 0)
+
+	const makeUntouched = () => ({
+		path: originPath,
+		size: originSize,
+		width: originWidth,
+		height: originHeight,
+		compressed: false
+	})
+
+	if (!originPath || typeof uni === 'undefined' || typeof uni.compressImage !== 'function') {
+		return makeUntouched()
+	}
+
+	const ext = getFileExtname(originPath)
+	if (ANIMATED_IMAGE_EXTS.includes(ext)) {
+		return makeUntouched()
+	}
+
+	try {
+		if (originSize <= 0) {
+			const info = await readLocalFileInfo(originPath)
+			originSize = Number((info && info.size) || 0)
+		}
+		if (originWidth <= 0 || originHeight <= 0) {
+			const imgInfo = await readLocalImageInfo(originPath)
+			originWidth = Number((imgInfo && imgInfo.width) || originWidth || 0)
+			originHeight = Number((imgInfo && imgInfo.height) || originHeight || 0)
+		}
+
+		const longEdge = Math.max(originWidth, originHeight)
+		const needResize = Number.isFinite(maxEdge) && maxEdge > 0 && longEdge > maxEdge
+		const needSizeCompress = originSize <= 0 || !Number.isFinite(overSize) || overSize <= 0 || originSize > overSize
+
+		if (!needResize && !needSizeCompress) {
+			return makeUntouched()
+		}
+
+		const safeQuality = Math.max(1, Math.min(100, Number.isFinite(quality) ? Math.round(quality) : 75))
+		const compressOpts = {
+			src: originPath,
+			quality: safeQuality
+		}
+
+		if (needResize) {
+			const scale = maxEdge / longEdge
+			const targetWidth = Math.max(1, Math.round(originWidth * scale))
+			const targetHeight = Math.max(1, Math.round(originHeight * scale))
+			// 只传长边对应的单个参数，避免底层拉伸变形
+			if (targetWidth >= targetHeight) {
+				compressOpts.compressedWidth = targetWidth
+			} else {
+				compressOpts.compressedHeight = targetHeight
+			}
+		}
+
+		let compressRes
+		try {
+			compressRes = await invokeCompressImage(compressOpts)
+		} catch (err) {
+			if (!compressOpts.compressedWidth && !compressOpts.compressedHeight) {
+				throw err
+			}
+			console.warn('compressImageBeforeUpload resize failed, fallback to quality-only', err)
+			compressRes = await invokeCompressImage({
+				src: originPath,
+				quality: safeQuality
+			})
+		}
+
+		const compressedPath = String((compressRes && (compressRes.tempFilePath || compressRes.filePath)) || '').trim()
+		if (!compressedPath) {
+			return makeUntouched()
+		}
+
+		const compressedFileInfo = await readLocalFileInfo(compressedPath)
+		const compressedSize = Number((compressedFileInfo && compressedFileInfo.size) || 0)
+		if (!compressedSize || (originSize > 0 && compressedSize >= originSize)) {
+			return makeUntouched()
+		}
+
+		const compressedImgInfo = await readLocalImageInfo(compressedPath)
+		return {
+			path: compressedPath,
+			size: compressedSize,
+			width: Number((compressedImgInfo && compressedImgInfo.width) || originWidth || 0),
+			height: Number((compressedImgInfo && compressedImgInfo.height) || originHeight || 0),
+			compressed: compressedPath !== originPath
+		}
+	} catch (error) {
+		console.warn('compressImageBeforeUpload failed, fallback to original file', error)
+		return makeUntouched()
 	}
 }

@@ -30,6 +30,9 @@
 					:compressed="compressed"
 					:enable-compression="enableCompression"
 					:compress-over-size="imageCompressOverSize"
+					:image-compress-quality="75"
+					:max-image-edge="1600"
+					:video-compress-over-size="3 * 1024 * 1024"
 					:enable-thumbnail="true"
 					:thumbnail-options="thumbnailOptions"
 					:save-path="savePath"
@@ -147,7 +150,7 @@
 
 			<!-- 广告位保留 -->
 			<view class="ad-view">
-				<ad unit-id="adunit-230be1ed0ea4b29b"></ad>
+				<noir-ad unit-id="adunit-230be1ed0ea4b29b" />
 			</view>
 		</view>
 
@@ -179,7 +182,7 @@
 
 	const MAX_COUNT = 20
 	const MAX_FILE_SIZE = 20 * 1024 * 1024
-	const ALBUM_IMAGE_COMPRESS_OVER_SIZE = 2 * 1024 * 1024
+	const ALBUM_IMAGE_COMPRESS_OVER_SIZE = 200 * 1024
 	const PRESET_TAGS = ['旅行', '美食', '日常', '纪念日', '约会', '风景']
 
 	function getTodayYmd() {
@@ -225,7 +228,9 @@
 					videoSavePath: 'album/thumbnails/videos',
 					imagePrefix: 'thumb',
 					videoPrefix: 'poster',
-					imageQuality: 50,
+					width: 300,
+					height: 300,
+					imageQuality: 60,
 					image: true,
 					video: true
 				}

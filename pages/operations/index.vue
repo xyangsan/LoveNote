@@ -872,7 +872,7 @@
 						</view>
 
 						<text class="ops-foot-note">
-							开关改动即时保存，用户端下次进入小程序即按新配置渲染；未设置时按各自默认值（双人日常关闭，聚会游戏、各小游戏与心动点任务开启）。
+							开关改动即时保存，用户端下次进入小程序即按新配置渲染；未设置时按各自默认值（双人日常、相册展示、AI 助手与广告加次关闭，聚会游戏、各小游戏与心动点任务开启）。
 						</text>
 						<text class="ops-foot-note">
 							配置存放在 love-app-settings 集合，首次使用需先在 uniCloud 控制台创建该集合（可上传 database 目录下的 schema）。
@@ -902,7 +902,8 @@
 	import { getPlatformApi } from '@/common/api/platform.js'
 	import { writeAppSettingsCache } from '@/common/app-settings.js'
 	import { getChartPalette } from '@/common/theme.js'
-	import LoveDateRange from '@/components/love-date-range/love-date-range.vue'
+	import LoveDateRange from './components/love-date-range/love-date-range.vue'
+	import XtfCharts from './components/xtf-charts/xtf-charts.vue'
 	import {
 		CHART_PALETTE,
 		buildUserTrendOption,
@@ -910,7 +911,7 @@
 		buildModulePenetrationOption,
 		buildAdTrendOption,
 		buildAdPositionRingOption
-	} from '@/common/utils/operations-chart.js'
+	} from './utils/operations-chart.js'
 
 	const TABS = [
 		{ key: 'overview', label: '总览' },
@@ -928,6 +929,7 @@
 	// 受「页面显示权限」控制的任务：对应页面关掉后，任务开关禁用（值保留），用户端也不展示
 	const POINTS_TASK_DEPENDS = {
 		daily_post: 'feedVisible',
+		photo_upload: 'albumVisible',
 		game_settle: 'gameVisible'
 	}
 
@@ -1047,7 +1049,8 @@
 
 	export default {
 		components: {
-			LoveDateRange
+			LoveDateRange,
+			XtfCharts
 		},
 		data() {
 			const today = toDateKey(new Date())
@@ -1119,6 +1122,7 @@
 				// feed 默认关闭、game 与小游戏默认开启，两边默认值方向相反，别再共用一个常量
 				permission: {
 					feedVisible: false,
+					albumVisible: false,
 					gameVisible: true,
 					aiVisible: false,
 					aiAdRewardEnabled: false,
@@ -1543,8 +1547,16 @@
 						parent: '',
 						field: 'feedVisible',
 						name: '双人日常',
-						desc: '关闭后首页不显示双人日常入口、最近双人动态与动态统计，「我的」与情侣页也不再露出日常计数；照片 / 纪念日 / 计划页不再弹绑定情侣引导',
+						desc: '关闭后首页不显示双人日常入口、最近双人动态与动态统计，「我的」与情侣页也不再露出日常计数，情侣绑定页隐藏邀请分享按钮；照片 / 纪念日 / 计划页不再弹绑定情侣引导',
 						value: this.permission.feedVisible
+					},
+					{
+						key: 'album',
+						parent: '',
+						field: 'albumVisible',
+						name: '相册展示',
+						desc: '关闭后首页不显示照片统计、快捷入口与时光胶片，「我的」隐藏照片统计与入口，情侣页同步调整文案，心动点隐藏上传相册任务',
+						value: this.permission.albumVisible
 					},
 					{
 						key: 'ai',
@@ -1617,7 +1629,8 @@
 						field: 'photo_upload',
 						name: '上传相册',
 						desc: '+5 / 张 · 每日最多 10 张',
-						value: pointsTasks.photo_upload
+						value: pointsTasks.photo_upload,
+						dependsOn: POINTS_TASK_DEPENDS.photo_upload
 					},
 					{
 						key: 'points.game_settle',
@@ -2120,6 +2133,7 @@
 			permissionDependsLabel(item = {}) {
 				const labels = {
 					feedVisible: '双人日常',
+					albumVisible: '相册展示',
 					gameVisible: '聚会游戏'
 				}
 				return labels[item.dependsOn] || ''
@@ -2151,6 +2165,7 @@
 						return
 					}
 					this.permission.feedVisible = parsed.data.feedVisible === true
+					this.permission.albumVisible = parsed.data.albumVisible === true
 					this.permission.gameVisible = parsed.data.gameVisible !== false
 					this.permission.aiVisible = parsed.data.aiVisible === true
 					this.permission.aiAdRewardEnabled = parsed.data.aiAdRewardEnabled === true
@@ -2167,6 +2182,7 @@
 					// 权限页是唯一实时读取方：读到就刷新公共缓存，其它页面下次读缓存即最新
 					writeAppSettingsCache({
 						feedVisible: this.permission.feedVisible,
+						albumVisible: this.permission.albumVisible,
 						gameVisible: this.permission.gameVisible,
 						aiVisible: this.permission.aiVisible,
 						aiAdRewardEnabled: this.permission.aiAdRewardEnabled,
@@ -2449,6 +2465,7 @@
 					}
 					// 以服务端返回值为准（连同其它开关一起同步）
 					this.permission.feedVisible = parsed.data.feedVisible === true
+					this.permission.albumVisible = parsed.data.albumVisible === true
 					this.permission.gameVisible = parsed.data.gameVisible !== false
 					this.permission.aiVisible = parsed.data.aiVisible === true
 					this.permission.aiAdRewardEnabled = parsed.data.aiAdRewardEnabled === true
@@ -2462,6 +2479,7 @@
 					// 保存成功即刷新公共缓存，用户端下次进页面读到的就是新配置
 					writeAppSettingsCache({
 						feedVisible: this.permission.feedVisible,
+						albumVisible: this.permission.albumVisible,
 						gameVisible: this.permission.gameVisible,
 						aiVisible: this.permission.aiVisible,
 						aiAdRewardEnabled: this.permission.aiAdRewardEnabled,
@@ -2514,6 +2532,7 @@
 					this.permission.aiAdRewardMaxClaimsInput = String(this.permission.aiAdRewardMaxClaims)
 					writeAppSettingsCache({
 						feedVisible: this.permission.feedVisible,
+						albumVisible: this.permission.albumVisible,
 						gameVisible: this.permission.gameVisible,
 						aiVisible: this.permission.aiVisible,
 						aiAdRewardEnabled: this.permission.aiAdRewardEnabled,

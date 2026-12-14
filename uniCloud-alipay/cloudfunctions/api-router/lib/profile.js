@@ -244,35 +244,69 @@ function pickDeletableCoverFileId(fileId = '') {
 	return raw.includes('/daily/covers/') ? raw : ''
 }
 
-async function updateUserProfile(uid, params = {}) {
-	// 「两个封面字段都传了空串」= 删除封面。此时先把旧 fileID 记下来，
-	// 更新成功后顺手清掉云存储里的图（失败只记日志，不影响接口结果）。
-	const clearsCover = (params.momentsCoverFileId !== undefined || params.momentsCoverUrl !== undefined)
-		&& !String(params.momentsCoverFileId || '').trim()
-		&& !String(params.momentsCoverUrl || '').trim()
+/**
+ * 更换头像时要一并删掉的旧自定义头像云文件。
+ *
+ * 只认 uploadFileWithModule 传到 `avatar` 目录且不属于 `avatar/default/` 的 fileID，
+ * 避免误删内置默认头像或外链。
+ */
+function pickDeletableAvatarFileId(fileId = '') {
+	const raw = String(fileId || '').trim()
+	if (!/^cloud:\/\//i.test(raw)) {
+		return ''
+	}
+	if (raw.includes('/avatar/default/')) {
+		return ''
+	}
+	return raw.includes('/avatar/') ? raw : ''
+}
 
-	let previousCoverFileId = ''
-	if (clearsCover) {
+async function updateUserProfile(uid, params = {}) {
+	// 清空或更换封面 / 更换自定义头像或切回默认头像时，记录旧 fileID，
+	// 更新成功后顺手清掉云存储里的旧文件（失败只记日志，不影响接口结果）。
+	const hasCoverInput = params.momentsCoverFileId !== undefined || params.momentsCoverUrl !== undefined
+	const nextCoverFileId = typeof params.momentsCoverFileId === 'string' ? params.momentsCoverFileId.trim() : ''
+	const nextAvatarFileId = typeof params.avatarFileId === 'string' ? params.avatarFileId.trim() : ''
+	const nextAvatarUrl = typeof params.avatarUrl === 'string' ? params.avatarUrl.trim() : ''
+	const hasAvatarChange = Boolean(nextAvatarFileId || nextAvatarUrl)
+
+	let previousRecord = null
+	if (hasCoverInput || hasAvatarChange) {
 		try {
-			const previousRecord = await getUserById(uid)
-			previousCoverFileId = pickDeletableCoverFileId(previousRecord && previousRecord.moments_cover_file_id)
+			previousRecord = await getUserById(uid)
 		} catch (error) {
-			console.warn('读取旧封面失败', error)
+			console.warn('读取旧用户资料失败', error)
 		}
 	}
 
 	const updateData = buildProfileUpdateData(params)
+
+	const staleFileIds = []
+	if (previousRecord && hasCoverInput) {
+		const previousCoverFileId = pickDeletableCoverFileId(previousRecord.moments_cover_file_id)
+		if (previousCoverFileId && previousCoverFileId !== nextCoverFileId) {
+			staleFileIds.push(previousCoverFileId)
+		}
+	}
+	if (previousRecord && hasAvatarChange) {
+		const previousAvatarFileId = pickDeletableAvatarFileId(previousRecord.avatar_file_id)
+		if (previousAvatarFileId && previousAvatarFileId !== nextAvatarFileId) {
+			staleFileIds.push(previousAvatarFileId)
+		}
+	}
+
 	if (Object.keys(updateData).length > 1) {
 		await userCollection.doc(uid).update(updateData)
 	}
 
-	if (previousCoverFileId) {
+	const uniqueStaleFileIds = [...new Set(staleFileIds)]
+	if (uniqueStaleFileIds.length) {
 		try {
 			await uniCloud.deleteFile({
-				fileList: [previousCoverFileId]
+				fileList: uniqueStaleFileIds
 			})
 		} catch (error) {
-			console.warn('删除封面云文件失败', error)
+			console.warn('删除旧个人资料云文件失败', error)
 		}
 	}
 

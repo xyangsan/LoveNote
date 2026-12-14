@@ -33,7 +33,10 @@ page,
 	--noir-gold-rgb: 227, 190, 154;
 	--noir-gold-soft: #F2E0C9;
 	--noir-gold-soft-rgb: 242, 224, 201;
-	--noir-coral: #E2643F;
+	/* Theme primary accent; legacy --noir-coral tokens below remain as compatibility aliases. */
+	--noir-primary: #E2643F;
+	--noir-primary-rgb: 226, 100, 63;
+	--noir-coral: var(--noir-primary);
 	--noir-coral-soft: #E88A63;
 	--noir-coral-light: #F8C0A6;
 	--noir-coral-light-rgb: 248, 192, 166;
@@ -51,7 +54,8 @@ page,
 	--noir-text-warm: #FFF9F2;
 	--noir-text-faded: #A98A7E;
 	--noir-text-sub: rgba(247, 241, 233, 0.66);
-	--noir-text-muted: rgba(247, 241, 233, 0.46);
+	/* Secondary text stays readable; reserve text-dim for decorative separators and disabled details. */
+	--noir-text-muted: rgba(247, 241, 233, 0.54);
 	--noir-text-dim: rgba(247, 241, 233, 0.32);
 	--noir-border: rgba(255, 255, 255, 0.10);
 	--noir-border-soft: rgba(255, 255, 255, 0.07);
@@ -67,7 +71,7 @@ page,
 	 * wash 是「相对于当前背景的提亮色」：暗色主题是白，浅色主题是深墨色，
 	 * 所以 rgba(255,255,255,0.06) 这种浮层/描边在浅色主题下会自动变成深色浮层。 */
 	--noir-wash-rgb: 255, 255, 255;
-	--noir-coral-rgb: 226, 100, 63;
+	--noir-coral-rgb: var(--noir-primary-rgb);
 	--noir-shadow-rgb: 0, 0, 0;
 	--noir-surface2-rgb: 46, 37, 30;
 	/* 弹窗/浮层渐变的两端（暗色是深棕，浅色是白/浅米） */
@@ -321,7 +325,9 @@ page,
 	--noir-gold-rgb: 155, 95, 46;
 	--noir-gold-soft: #834E24;
 	--noir-gold-soft-rgb: 131, 78, 36;
-	--noir-coral: #C24A29;
+	--noir-primary: #C24A29;
+	--noir-primary-rgb: 194, 74, 41;
+	--noir-coral: var(--noir-primary);
 	--noir-coral-soft: #B84B2C;
 	--noir-coral-light: #A43E22;
 	--noir-coral-light-rgb: 164, 62, 34;
@@ -339,7 +345,7 @@ page,
 	--noir-text-warm: #FFFAF3;
 	--noir-text-faded: #785E4B;
 	--noir-text-sub: rgba(31, 19, 10, 0.78);
-	--noir-text-muted: rgba(31, 19, 10, 0.60);
+	--noir-text-muted: rgba(31, 19, 10, 0.66);
 	--noir-text-dim: rgba(31, 19, 10, 0.44);
 	--noir-border: rgba(46, 30, 18, 0.10);
 	--noir-border-soft: rgba(46, 30, 18, 0.06);
@@ -350,7 +356,7 @@ page,
 	--noir-hero-gradient: linear-gradient(135deg, rgba(222, 95, 60, 0.14) 0%, rgba(255, 255, 255, 0.40) 100%);
 
 	--noir-wash-rgb: 31, 19, 10;
-	--noir-coral-rgb: 194, 74, 41;
+	--noir-coral-rgb: var(--noir-primary-rgb);
 	--noir-shadow-rgb: 35, 23, 14;
 	--noir-surface2-rgb: 240, 229, 217;
 	--noir-sheet-hi: #FFFFFF;
@@ -384,7 +390,9 @@ page,
 	--noir-gold-rgb: 135, 81, 33;
 	--noir-gold-soft: #704119;
 	--noir-gold-soft-rgb: 112, 65, 25;
-	--noir-coral: #B3451E;
+	--noir-primary: #B3451E;
+	--noir-primary-rgb: 179, 69, 30;
+	--noir-coral: var(--noir-primary);
 	--noir-coral-soft: #A64420;
 	--noir-coral-light: #913819;
 	--noir-coral-light-rgb: 145, 56, 25;
@@ -402,7 +410,7 @@ page,
 	--noir-text-warm: #FDF2E6;
 	--noir-text-faded: #6B4C35;
 	--noir-text-sub: rgba(28, 15, 6, 0.80);
-	--noir-text-muted: rgba(28, 15, 6, 0.62);
+	--noir-text-muted: rgba(28, 15, 6, 0.66);
 	--noir-text-dim: rgba(28, 15, 6, 0.46);
 	--noir-border: rgba(42, 24, 12, 0.11);
 	--noir-border-soft: rgba(42, 24, 12, 0.065);
@@ -413,7 +421,7 @@ page,
 	--noir-hero-gradient: linear-gradient(135deg, rgba(217, 95, 51, 0.16) 0%, rgba(255, 255, 255, 0.38) 100%);
 
 	--noir-wash-rgb: 28, 15, 6;
-	--noir-coral-rgb: 179, 69, 30;
+	--noir-coral-rgb: var(--noir-primary-rgb);
 	--noir-shadow-rgb: 32, 18, 9;
 	--noir-surface2-rgb: 232, 210, 187;
 	--noir-sheet-hi: #FFFFFF;
@@ -447,7 +455,9 @@ page,
 	--noir-gold-rgb: 134, 99, 61;
 	--noir-gold-soft: #6E5030;
 	--noir-gold-soft-rgb: 110, 80, 48;
-	--noir-coral: #A85B2C;
+	--noir-primary: #A85B2C;
+	--noir-primary-rgb: 168, 91, 44;
+	--noir-coral: var(--noir-primary);
 	--noir-coral-soft: #9E582E;
 	--noir-coral-light: #8B4B24;
 	--noir-coral-light-rgb: 139, 75, 36;
@@ -465,7 +475,7 @@ page,
 	--noir-text-warm: #FBFAF7;
 	--noir-text-faded: #6D6863;
 	--noir-text-sub: rgba(18, 16, 14, 0.76);
-	--noir-text-muted: rgba(18, 16, 14, 0.58);
+	--noir-text-muted: rgba(18, 16, 14, 0.66);
 	--noir-text-dim: rgba(18, 16, 14, 0.42);
 	--noir-border: rgba(28, 25, 23, 0.10);
 	--noir-border-soft: rgba(28, 25, 23, 0.06);
@@ -476,7 +486,7 @@ page,
 	--noir-hero-gradient: linear-gradient(135deg, rgba(194, 112, 62, 0.12) 0%, rgba(255, 255, 255, 0.45) 100%);
 
 	--noir-wash-rgb: 18, 16, 14;
-	--noir-coral-rgb: 168, 91, 44;
+	--noir-coral-rgb: var(--noir-primary-rgb);
 	--noir-shadow-rgb: 21, 19, 17;
 	--noir-surface2-rgb: 242, 241, 237;
 	--noir-sheet-hi: #FFFFFF;
@@ -510,7 +520,9 @@ page,
 	--noir-gold-rgb: 79, 116, 70;
 	--noir-gold-soft: #3F6037;
 	--noir-gold-soft-rgb: 63, 96, 55;
-	--noir-coral: #487140;
+	--noir-primary: #487140;
+	--noir-primary-rgb: 72, 113, 64;
+	--noir-coral: var(--noir-primary);
 	--noir-coral-soft: #4A7243;
 	--noir-coral-light: #3B6034;
 	--noir-coral-light-rgb: 59, 96, 52;
@@ -528,7 +540,7 @@ page,
 	--noir-text-warm: #F8FAF5;
 	--noir-text-faded: #616C59;
 	--noir-text-sub: rgba(20, 26, 17, 0.76);
-	--noir-text-muted: rgba(20, 26, 17, 0.58);
+	--noir-text-muted: rgba(20, 26, 17, 0.66);
 	--noir-text-dim: rgba(20, 26, 17, 0.42);
 	--noir-border: rgba(31, 38, 27, 0.10);
 	--noir-border-soft: rgba(31, 38, 27, 0.06);
@@ -539,7 +551,7 @@ page,
 	--noir-hero-gradient: linear-gradient(135deg, rgba(94, 138, 85, 0.12) 0%, rgba(255, 255, 255, 0.45) 100%);
 
 	--noir-wash-rgb: 20, 26, 17;
-	--noir-coral-rgb: 72, 113, 64;
+	--noir-coral-rgb: var(--noir-primary-rgb);
 	--noir-shadow-rgb: 23, 29, 20;
 	--noir-surface2-rgb: 245, 248, 241;
 	--noir-sheet-hi: #FFFFFF;
@@ -577,7 +589,9 @@ page,
 	--noir-gold-rgb: 150, 76, 102;
 	--noir-gold-soft: #7E3D54;
 	--noir-gold-soft-rgb: 126, 61, 84;
-	--noir-coral: #C1385C;
+	--noir-primary: #C1385C;
+	--noir-primary-rgb: 193, 56, 92;
+	--noir-coral: var(--noir-primary);
 	--noir-coral-soft: #B53B5B;
 	--noir-coral-light: #9E2E4D;
 	--noir-coral-light-rgb: 158, 46, 77;
@@ -595,7 +609,7 @@ page,
 	--noir-text-warm: #FFF7FA;
 	--noir-text-faded: #805765;
 	--noir-text-sub: rgba(49, 24, 31, 0.78);
-	--noir-text-muted: rgba(49, 24, 31, 0.60);
+	--noir-text-muted: rgba(49, 24, 31, 0.66);
 	--noir-text-dim: rgba(49, 24, 31, 0.44);
 	--noir-border: rgba(73, 42, 50, 0.10);
 	--noir-border-soft: rgba(73, 42, 50, 0.06);
@@ -606,7 +620,7 @@ page,
 	--noir-hero-gradient: linear-gradient(135deg, rgba(221, 84, 119, 0.14) 0%, rgba(255, 255, 255, 0.40) 100%);
 
 	--noir-wash-rgb: 49, 24, 31;
-	--noir-coral-rgb: 193, 56, 92;
+	--noir-coral-rgb: var(--noir-primary-rgb);
 	--noir-shadow-rgb: 90, 40, 56;
 	--noir-surface2-rgb: 251, 237, 241;
 	--noir-sheet-hi: #FFFFFF;

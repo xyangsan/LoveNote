@@ -9,7 +9,7 @@
 			@tap="handleCellTap(cell)"
 		>
 			<!-- 照片 -->
-			<image v-if="cell.photo" class="lpg-img" :src="cell.photo.thumb" mode="aspectFill"></image>
+			<image v-if="cell.photo" class="lpg-img" :src="getCellPhotoUrl(cell)" mode="aspectFill" lazy-load webp></image>
 			<view v-if="cell.photo && cell.photo.isVideo" class="lpg-badge" :class="{ 'lpg-badge--sm': cell.small }">
 				<text class="lpg-badge__icon">▶</text>
 				<text v-if="!cell.small" class="lpg-badge__txt">视频</text>
@@ -38,6 +38,10 @@
 	import {
 		buildPhotoGridLayout
 	} from '@/common/utils/photo-grid-selector.js'
+	import {
+		buildThumbCdnUrl,
+		buildCoverCdnUrl
+	} from '@/common/utils/file-upload.js'
 
 	export default {
 		name: 'love-photo-grid',
@@ -149,6 +153,12 @@
 
 			toPx(rpx) {
 				return `${(Number(rpx) * this.pxScale).toFixed(2)}px`
+			},
+
+			getCellPhotoUrl(cell = {}) {
+				const raw = cell && cell.photo ? String(cell.photo.thumb || '').trim() : ''
+				if (!raw) return ''
+				return cell.area >= 4 ? buildCoverCdnUrl(raw) : buildThumbCdnUrl(raw)
 			},
 
 			handleCellTap(cell) {

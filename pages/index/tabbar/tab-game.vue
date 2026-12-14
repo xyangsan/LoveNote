@@ -69,7 +69,7 @@
 
 			<!-- #ifdef MP-WEIXIN -->
 			<view class="tg-ad-grid">
-				<ad unit-id="adunit-7a1e5e50b619b450" ad-theme="black"></ad>
+				<noir-ad unit-id="adunit-7a1e5e50b619b450" ad-theme="black" />
 			</view>
 			<!-- #endif -->
 
@@ -112,7 +112,7 @@
 			</noir-card>
 			
 			<view class="ad-view">
-				<ad unit-id="adunit-38461899baf8b875"></ad>
+				<noir-ad unit-id="adunit-38461899baf8b875" />
 			</view>
 		</view>
 

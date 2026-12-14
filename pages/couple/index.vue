@@ -153,7 +153,7 @@
 				</view>
 
 				<view class="ad-view">
-					<ad unit-id="adunit-230be1ed0ea4b29b"></ad>
+					<noir-ad unit-id="adunit-230be1ed0ea4b29b" />
 				</view>
 			</template>
 
@@ -197,7 +197,7 @@
 							</view>
 							<view class="il-feat">
 								<view class="il-dot"></view>
-								<text class="il-feat__txt">共享{{ sharedModulesText('照片视频流与愿望单') }}</text>
+								<text class="il-feat__txt">共享{{ sharedModulesText('照片视频流') }}</text>
 							</view>
 							<view class="il-feat">
 								<view class="il-dot"></view>
@@ -302,8 +302,8 @@
 				</view>
 
 				<view class="cb-invite-section">
-					<text class="cb-invite-desc">邀请你的另一半，一起记录每一天的甜蜜时光。绑定后可共享{{ sharedModulesText('照片视频与愿望单') }}。</text>
-					<view class="cb-invite-acts">
+					<text class="cb-invite-desc">邀请你的另一半，一起记录每一天的甜蜜时光。绑定后可共享{{ sharedModulesText('照片视频') }}。</text>
+					<view v-if="feedVisible" class="cb-invite-acts">
 						<button class="cp-btn cp-btn--primary cp-share-btn" open-type="share" hover-class="cp-btn--hover">
 							<text class="cp-btn__txt">邀请 TA 来绑定</text>
 						</button>
@@ -354,7 +354,7 @@
 				</view>
 
 				<view class="ad-view">
-					<ad unit-id="adunit-230be1ed0ea4b29b"></ad>
+					<noir-ad unit-id="adunit-230be1ed0ea4b29b" />
 				</view>
 			</template>
 		</view>
@@ -467,6 +467,10 @@
 			// 双人日常是权限类开关（默认关），关掉后本页不再露出任何双人日常入口
 			feedVisible() {
 				return Boolean(this.appSettings && this.appSettings.feedVisible === true)
+			},
+			// 相册展示是权限类开关（默认关），关掉后文案不再提及照片/相册
+			albumVisible() {
+				return Boolean(this.appSettings && this.appSettings.albumVisible === true)
 			},
 			navbarTitle() {
 				if (this.activeCouple) return '情侣信息'
@@ -615,11 +619,15 @@
 		methods: {
 			formatDateTime,
 			formatSpacedCode,
-			// 双人日常关闭后，绑定文案不再承诺这个模块
-			sharedModulesText(rest = '照片与愿望单') {
-				return this.feedVisible
-					? `纪念日、双人日常、${rest}`
-					: `纪念日、${rest}`
+			// 双人日常 / 相册展示关闭后，绑定文案不再承诺对应模块
+			sharedModulesText(albumLabel = '照片') {
+				const parts = ['纪念日']
+				if (this.feedVisible) parts.push('双人日常')
+				if (this.albumVisible) parts.push(albumLabel)
+				parts.push('愿望单')
+				return parts.length <= 2
+					? parts.join('与')
+					: `${parts.slice(0, -1).join('、')}与${parts[parts.length - 1]}`
 			},
 			shortChar(name = '', fallback = '我') {
 				const text = String(name || '').trim()

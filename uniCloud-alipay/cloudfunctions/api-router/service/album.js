@@ -405,6 +405,40 @@ module.exports = class AlbumService extends Service {
 				}
 			}
 
+			// 先收集该相册及其下所有照片的云存储 fileID（删库后再分批清理云文件）
+			const pendingPhotos = []
+			const PAGE_LIMIT = 100
+			let skip = 0
+			while (true) {
+				const batchRes = await photoCollection
+					.where({
+						album_id: albumId
+					})
+					.field({
+						file_id: true,
+						url: true,
+						thumbnail_file_id: true,
+						thumbnail_url: true
+					})
+					.skip(skip)
+					.limit(PAGE_LIMIT)
+					.get()
+				const batch = batchRes && Array.isArray(batchRes.data) ? batchRes.data : []
+				if (!batch.length) {
+					break
+				}
+				pendingPhotos.push(...batch)
+				if (batch.length < PAGE_LIMIT) {
+					break
+				}
+				skip += batch.length
+			}
+
+			const deleteFileIds = Array.from(new Set([
+				...collectFileIdsFromAlbums([album]),
+				...collectFileIdsFromPhotos(pendingPhotos)
+			]))
+
 			// 相册已通过可见性 + 创建者校验，其下照片（含对方上传的）一并清理
 			await photoCollection
 				.where({
@@ -413,6 +447,20 @@ module.exports = class AlbumService extends Service {
 				.remove()
 
 			await albumCollection.doc(albumId).remove()
+
+			if (deleteFileIds.length) {
+				const DELETE_CHUNK_SIZE = 50
+				for (let i = 0; i < deleteFileIds.length; i += DELETE_CHUNK_SIZE) {
+					const chunk = deleteFileIds.slice(i, i + DELETE_CHUNK_SIZE)
+					try {
+						await uniCloud.deleteFile({
+							fileList: chunk
+						})
+					} catch (fileError) {
+						console.warn('删除相册云文件失败:', albumId, fileError)
+					}
+				}
+			}
 
 			return {
 				errCode: 0,

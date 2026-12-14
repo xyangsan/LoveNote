@@ -191,7 +191,7 @@
 </template>
 
 <script>
-	import LoveDateRange from '@/components/love-date-range/love-date-range.vue'
+	import LoveDateRange from './components/love-date-range/love-date-range.vue'
 	import { getPlatformApi } from '@/common/api/platform.js'
 	import { requirePageLogin } from '@/common/auth-entry.js'
 

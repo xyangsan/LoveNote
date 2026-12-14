@@ -63,14 +63,14 @@
 		setActiveTabKey,
 		subscribeTabChange
 	} from '../../common/utils/tab-nav.js'
-	import { tryShowInterstitialAd } from '../../common/utils/interstitial-ad.js'
+	import { tryShowInterstitialAd, cancelPendingInterstitialAd } from '../../common/utils/interstitial-ad.js'
 	import TabHome from './tabbar/tab-home.vue'
 	import TabFeed from './tabbar/tab-feed.vue'
 	import TabGame from './tabbar/tab-game.vue'
 	import TabProfile from './tabbar/tab-profile.vue'
 	import LoveBootSplash from '@/components/love-boot-splash/love-boot-splash.vue'
 
-	const INTERSTITIAL_AD_SHOW_RATE = 1 / 3
+	const INTERSTITIAL_AD_DELAY_MS = 4000
 	// 登录事件刷新后，navigateAfterLogin 会延迟 300ms 再回跳、随后 onShow 又刷一次。
 	// 用 600ms 聚合窗口（300ms 延时 + 跳转耗时留余量）把这两次并成一次请求；
 	// 只对首页生效，其它 tab 的 refresh 会忽略这个参数。
@@ -139,7 +139,7 @@
 				this.refreshActiveTab(true, { coalesce: AUTH_REFRESH_COALESCE_MS })
 			})
 
-			tryShowInterstitialAd(INTERSTITIAL_AD_SHOW_RATE)
+			tryShowInterstitialAd({ delay: INTERSTITIAL_AD_DELAY_MS })
 
 			// 遮罩兜底：接口再慢也不能一直盖着（onShow 里的刷新正常返回会更早收起）
 			this.bootTimer = setTimeout(() => this.markBootReady(), BOOT_MAX_MS)
@@ -167,6 +167,7 @@
 			)
 		},
 		onUnload() {
+			cancelPendingInterstitialAd()
 			if (this.unsubTab) {
 				this.unsubTab()
 				this.unsubTab = null

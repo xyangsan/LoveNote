@@ -206,7 +206,7 @@
 
 				<!-- 广告位保留 -->
 				<view class="ad-view">
-					<ad unit-id="adunit-230be1ed0ea4b29b"></ad>
+					<noir-ad unit-id="adunit-230be1ed0ea4b29b" />
 				</view>
 			</template>
 		</view>

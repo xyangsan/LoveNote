@@ -87,6 +87,7 @@
 									:src="isVideo(item) ? getVideoThumbUrl(item) : getThumbUrl(item)"
 									mode="aspectFill"
 									lazy-load
+									webp
 									@error="onMediaThumbError(item)"
 								></image>
 								<video
@@ -130,6 +131,7 @@
 									:src="isVideo(item) ? getVideoThumbUrl(item) : getThumbUrl(item)"
 									mode="aspectFill"
 									lazy-load
+									webp
 									@error="onMediaThumbError(item)"
 								></image>
 								<video
@@ -160,7 +162,7 @@
 
 					<!-- 广告位展示在第一个分页数据之后 -->
 					<view v-if="section.showAdAfter" class="ad-view">
-						<ad unit-id="adunit-230be1ed0ea4b29b"></ad>
+						<noir-ad unit-id="adunit-230be1ed0ea4b29b" />
 					</view>
 				</template>
 			</template>
@@ -215,6 +217,7 @@
 	import { getThemeCoral } from '@/common/theme.js'
 	import { getPhotoApi } from '../../common/api/photo.js'
 	import { requirePageLogin } from '@/common/auth-entry.js'
+	import { buildThumbCdnUrl } from '@/common/utils/file-upload.js'
 	import { useAppStateStore } from '@/store/app-state.js'
 
 	const FILTER_CHIPS = [
@@ -325,10 +328,10 @@
 				return String(item.url || item.thumbnail_url || '').trim()
 			},
 			getVideoThumbUrl(item = {}) {
-				return String(item.thumbnail_url || '').trim()
+				return buildThumbCdnUrl(String(item.thumbnail_url || '').trim())
 			},
 			hasVideoThumb(item = {}) {
-				const thumb = this.getVideoThumbUrl(item)
+				const thumb = String(item.thumbnail_url || '').trim()
 				if (!thumb) return false
 				if (item._id && this.failedThumbMap[item._id]) return false
 				return true
@@ -341,7 +344,7 @@
 				}
 			},
 			getThumbUrl(item = {}) {
-				return String(item.thumbnail_url || item.url || '').trim()
+				return buildThumbCdnUrl(String(item.thumbnail_url || item.url || '').trim())
 			},
 			getCardHeight(item, idx, col) {
 				const w = Number(item && item.width || 0)

@@ -49,7 +49,7 @@ const {
 	formatRangeLabel
 } = require('../lib/date-key')
 const { LOG_TYPE_LOGIN } = require('../lib/login-log')
-const { collectFileIdsFromPhotos } = require('../lib/media')
+const { collectFileIdsFromPhotos, isCloudFileId } = require('../lib/media')
 
 // 云存储清理：单次处理的动态条数上限（每条要走一次 deleteFile + 一次 update，别把云函数跑超时）
 const MEDIA_CLEANUP_BATCH_LIMIT = 20
@@ -131,11 +131,13 @@ const AD_SYNC_STATUS_TEXT = {
 
 // 全局配置键（love-app-settings）—— 首页 / 游戏大厅的模块显示开关
 //   feed_visible：双人日常。权限类开关**默认关闭**（内容型模块要运营显式放开）
+//   album_visible：相册展示。权限类开关**默认关闭**（内容型模块要运营显式放开）
 //   game_visible：聚会游戏入口。功能类开关**默认开启**（关掉只是隐藏入口，不影响已开的房间）
 //   game_<type>_visible：每个小游戏单独一个子开关，同样默认开启
 // 记录不存在 / 表还没建 / 读取异常一律按这里的默认值走，
 // 两种默认值方向相反，所以不能共用一个 fallback 常量
 const SETTING_KEY_FEED_VISIBLE = 'feed_visible'
+const SETTING_KEY_ALBUM_VISIBLE = 'album_visible'
 const SETTING_KEY_GAME_VISIBLE = 'game_visible'
 const SETTING_KEY_AI_VISIBLE = 'ai_assistant_visible'
 const SETTING_KEY_AI_AD_REWARD = 'ai_ad_reward_enabled'
@@ -148,6 +150,7 @@ const SETTING_KEY_GAME_ITEMS = {
 	bomb: 'game_bomb_visible'
 }
 const DEFAULT_FEED_VISIBLE = false
+const DEFAULT_ALBUM_VISIBLE = false
 const DEFAULT_GAME_VISIBLE = true
 const DEFAULT_AI_VISIBLE = false
 const DEFAULT_AI_AD_REWARD = false
@@ -724,6 +727,7 @@ async function readModuleVisibility() {
 	const pointsTaskTypes = Object.keys(SETTING_KEY_POINTS_TASKS)
 	const keys = [
 		SETTING_KEY_FEED_VISIBLE,
+		SETTING_KEY_ALBUM_VISIBLE,
 		SETTING_KEY_GAME_VISIBLE,
 		SETTING_KEY_AI_VISIBLE,
 		SETTING_KEY_AI_AD_REWARD,
@@ -765,6 +769,7 @@ async function readModuleVisibility() {
 
 	return {
 		feedVisible: pickSwitchValue(found[SETTING_KEY_FEED_VISIBLE], DEFAULT_FEED_VISIBLE),
+		albumVisible: pickSwitchValue(found[SETTING_KEY_ALBUM_VISIBLE], DEFAULT_ALBUM_VISIBLE),
 		gameVisible: pickSwitchValue(found[SETTING_KEY_GAME_VISIBLE], DEFAULT_GAME_VISIBLE),
 		aiVisible: pickSwitchValue(found[SETTING_KEY_AI_VISIBLE], DEFAULT_AI_VISIBLE),
 		aiAdRewardEnabled: pickSwitchValue(found[SETTING_KEY_AI_AD_REWARD], DEFAULT_AI_AD_REWARD),
@@ -2398,6 +2403,97 @@ module.exports = class PlatformService extends Service {
 	}
 
 	/**
+	 * 云存储清理：回收已删除纪念日的背景图片（仅 admin）。
+	 */
+	async cleanupAnniversaryMedia(data = {}) {
+		try {
+			const authState = this.ctx.authState || await checkAuth(this.ctx.event, this.ctx.context)
+			const uid = authState && authState.authResult ? authState.authResult.uid : ''
+			const userRecord = await readUserRecord(uid)
+
+			if (!hasAdminRole(userRecord)) {
+				return {
+					errCode: 'love-note-no-permission',
+					errMsg: '该接口仅管理员可访问'
+				}
+			}
+
+			const rawLimit = Number(data.limit)
+			const limit = Number.isFinite(rawLimit) && rawLimit > 0
+				? Math.min(Math.round(rawLimit), MEDIA_CLEANUP_BATCH_MAX)
+				: MEDIA_CLEANUP_BATCH_LIMIT
+
+			const pendingRes = await anniversaryCollection
+				.where(buildPendingCleanupCondition())
+				.orderBy('update_time', 'asc')
+				.limit(limit)
+				.get()
+			const records = pendingRes && Array.isArray(pendingRes.data) ? pendingRes.data : []
+
+			if (!records.length) {
+				return {
+					errCode: 0,
+					data: {
+						records: 0,
+						files: 0,
+						failed: 0,
+						remaining: 0
+					}
+				}
+			}
+
+			let cleanedRecords = 0
+			let deletedFiles = 0
+			let failedRecords = 0
+
+			for (const item of records) {
+				const bg = item && item.background_image && typeof item.background_image === 'object'
+					? item.background_image
+					: {}
+				const rawFileId = String(bg.file_id || '').trim() || (isCloudFileId(bg.url) ? String(bg.url || '').trim() : '')
+
+				if (isCloudFileId(rawFileId)) {
+					try {
+						await uniCloud.deleteFile({
+							fileList: [rawFileId]
+						})
+						deletedFiles += 1
+					} catch (error) {
+						console.warn('清理纪念日背景文件失败:', item._id, error)
+						failedRecords += 1
+						continue
+					}
+				}
+
+				const now = Date.now()
+				await anniversaryCollection.doc(item._id).update({
+					background_image: {
+						url: String(bg.url || '').trim(),
+						file_id: ''
+					},
+					media_cleaned_at: now,
+					update_time: now
+				})
+				cleanedRecords += 1
+			}
+
+			const remainingRes = await anniversaryCollection.where(buildPendingCleanupCondition()).count()
+
+			return {
+				errCode: 0,
+				data: {
+					records: cleanedRecords,
+					files: deletedFiles,
+					failed: failedRecords,
+					remaining: Number((remainingRes && remainingRes.total) || 0)
+				}
+			}
+		} catch (error) {
+			return formatError(error, '清理纪念日背景文件失败')
+		}
+	}
+
+	/**
 	 * 更新权限设置（仅 admin）：支持只传要改的那几个开关。
 	 * 每个值只认布尔，不做字符串兜底 —— 前端万一传 'false'，兜底反而会把它打开；
 	 * 一个开关都没传也当参数错误，避免「以为改了其实没改」。
@@ -2424,6 +2520,15 @@ module.exports = class PlatformService extends Service {
 					}
 				}
 				nextSettings[SETTING_KEY_FEED_VISIBLE] = data.feedVisible
+			}
+			if (data.albumVisible !== undefined) {
+				if (typeof data.albumVisible !== 'boolean') {
+					return {
+						errCode: 'love-note-invalid-param',
+						errMsg: 'albumVisible 必须是布尔值'
+					}
+				}
+				nextSettings[SETTING_KEY_ALBUM_VISIBLE] = data.albumVisible
 			}
 			if (data.gameVisible !== undefined) {
 				if (typeof data.gameVisible !== 'boolean') {
@@ -2567,12 +2672,24 @@ module.exports = class PlatformService extends Service {
 				feedVisible: nextSettings[SETTING_KEY_FEED_VISIBLE] !== undefined
 					? nextSettings[SETTING_KEY_FEED_VISIBLE]
 					: current.feedVisible,
+				albumVisible: nextSettings[SETTING_KEY_ALBUM_VISIBLE] !== undefined
+					? nextSettings[SETTING_KEY_ALBUM_VISIBLE]
+					: current.albumVisible,
 				gameVisible: nextSettings[SETTING_KEY_GAME_VISIBLE] !== undefined
 					? nextSettings[SETTING_KEY_GAME_VISIBLE]
 					: current.gameVisible,
 				aiVisible: nextSettings[SETTING_KEY_AI_VISIBLE] !== undefined
 					? nextSettings[SETTING_KEY_AI_VISIBLE]
 					: current.aiVisible,
+				aiAdRewardEnabled: nextSettings[SETTING_KEY_AI_AD_REWARD] !== undefined
+					? nextSettings[SETTING_KEY_AI_AD_REWARD]
+					: current.aiAdRewardEnabled,
+				aiAdRewardBonus: nextSettings[SETTING_KEY_AI_AD_REWARD_BONUS] !== undefined
+					? nextSettings[SETTING_KEY_AI_AD_REWARD_BONUS]
+					: current.aiAdRewardBonus,
+				aiAdRewardMaxClaims: nextSettings[SETTING_KEY_AI_AD_REWARD_MAX_CLAIMS] !== undefined
+					? nextSettings[SETTING_KEY_AI_AD_REWARD_MAX_CLAIMS]
+					: current.aiAdRewardMaxClaims,
 				gameItems: nextGameItems,
 				pointsTasks: nextPointsTasks
 			}

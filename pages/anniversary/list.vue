@@ -26,7 +26,7 @@
 		<template v-else>
 			<!-- 顶部全出血 Hero（03 纪念日设计稿） -->
 			<view class="n-hero" :style="heroStyle" @tap="heroAnniversary ? goToEdit(heroAnniversary) : goToEdit()">
-				<image class="n-hero__img" :src="heroCoverUrl" mode="aspectFill"></image>
+				<image class="n-hero__img" :src="heroCoverUrl" mode="aspectFill" webp></image>
 				<view class="n-hero__shade"></view>
 
 				<view class="n-hero__copy" :style="heroCopyStyle">
@@ -136,7 +136,7 @@
 				<text class="n-note">支持公历 / 农历、4 种重复规则与自定义封面遮罩 · 长按可删除</text>
 
 				<view class="ad-view">
-					<ad unit-id="adunit-230be1ed0ea4b29b"></ad>
+					<noir-ad unit-id="adunit-230be1ed0ea4b29b" />
 				</view>
 			</view>
 
@@ -164,11 +164,12 @@
 		getCurrentUniIdUser
 	} from '../../common/auth-center.js'
 	import { getAnniversaryApi } from '../../common/api/anniversary.js'
-	import { normalizeAnniversaryCountdownItem } from '../../common/utils/anniversary-countdown.js'
+	import { normalizeAnniversaryCountdownItem } from './utils/anniversary-countdown.js'
 	import { getNavBarHeight, getNavBarMetrics } from '../../common/utils/nav-bar.js'
 	import LoveCoupleGuide from '@/components/love-couple-guide/love-couple-guide.vue'
 	import { requirePageLogin } from '@/common/auth-entry.js'
 	import { getThemeArt } from '@/common/theme.js'
+	import { buildCoverCdnUrl } from '@/common/utils/file-upload.js'
 
 	const MONTH_EN = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
 
@@ -243,7 +244,7 @@
 					? String(item.background_image.url).trim()
 					: ''
 				// 用户给纪念日设过背景图优先，否则用当前主题的兜底图
-				return custom || getThemeArt('anniv')
+				return custom ? buildCoverCdnUrl(custom) : getThemeArt('anniv')
 			},
 			heroCountdown() {
 				return this.getCountdownDisplay(this.heroAnniversary || {})

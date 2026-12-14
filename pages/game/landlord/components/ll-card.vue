@@ -47,14 +47,14 @@
 </template>
 
 <script>
-	import { parseCard } from '@/common/game/cards.js'
+	import { parseCard } from '../../utils/cards.js'
 
 	/**
 	 * 大小王的小丑立绘（180×260 透明 PNG，走 `<image mode="aspectFit">`）。
 	 * 只换成 PNG 时**宽高比要跟着改**（见 .ll-card__joker-art 的 em 尺寸），否则 aspectFit 会留白。
 	 */
-	const JOKER_BLACK_ART = '/static/icons/game/joker-black-180x260.png'
-	const JOKER_COLOR_ART = '/static/icons/game/joker-color-180x260.png'
+	const JOKER_BLACK_ART = '/pages/game/static/joker-black-180x260.png'
+	const JOKER_COLOR_ART = '/pages/game/static/joker-color-180x260.png'
 	/** 立绘原始宽高比（180 / 260），用于按牌宽算显示高度 */
 	const JOKER_ART_RATIO = 180 / 260
 
